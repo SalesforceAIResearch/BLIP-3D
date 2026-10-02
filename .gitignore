@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.compile_cache/
+wandb/
+runs/
+outputs/
+*.log
+configs/paths.yaml
+tests/golden/*.pt
+tests/golden/*.safetensors
+
+# internal-only (cluster ops, parity tests against the old codebase, audit docs, v12 import); kept locally, never pushed
+internal/
