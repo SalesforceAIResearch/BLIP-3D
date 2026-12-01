@@ -16,8 +16,10 @@
 """CPU half of the conditioning: image framing and tokenization. Safe to run in dataloader workers.
 
 Qwen and DINO see different framings of the same render:
-* Qwen: the full, uncropped render converted to RGB (alpha dropped, not composited);
-  multi-image views are downscaled to ``im_tok_per_view`` vision tokens each.
+* Qwen: the full, uncropped render, composited on black like DINO; multi-image views are downscaled to
+  ``im_tok_per_view`` vision tokens each. (A plain ``convert("RGB")`` would drop the alpha channel without
+  compositing: semi-transparent materials would reach Qwen as opaque, and the RGB that lossy WebP keeps under
+  alpha = 0 would show up as block and streak noise around the object.)
 * DINO: the alpha-cropped render composited on black, resized to ``dino_size`` (LANCZOS), in [0, 1].
 
 A prep dict carries: ``input_ids`` (T,), ``pixel_values`` (bf16) + ``image_grid_thw`` for image inputs,
@@ -80,6 +82,14 @@ def composite_black(img: Image.Image) -> Image.Image:
     return Image.fromarray((a[:, :, :3] * a[:, :, 3:4] * 255).astype(np.uint8))
 
 
+def qwen_view(img: Image.Image) -> Image.Image:
+    """The Qwen framing of one image: the full frame as RGB, premultiplied by alpha (black background, the same as
+    DINO and TRELLIS.2's preprocessing)."""
+    if img.mode in ("RGBA", "LA", "PA") or "transparency" in img.info:
+        return composite_black(img.convert("RGBA"))
+    return img.convert("RGB")
+
+
 def dino_view(img: Image.Image) -> Image.Image:
     """The DINO framing of one render (before the final resize)."""
     if img.mode == "RGBA":
@@ -104,17 +114,17 @@ def dino_pixels(img: Image.Image, size: int) -> torch.Tensor:
 
 def prep_image(qwen_img: Image.Image, dino_img: Image.Image, *, qwen_path: str, dino_size: int = 512,
                view: int = 0) -> Dict[str, torch.Tensor]:
-    """Single image (i1). ``qwen_img`` is the full frame, ``dino_img`` the framed object (see dino_view)."""
+    """Single image (i1). ``qwen_img`` is the full frame (see qwen_view), ``dino_img`` the framed object (see dino_view)."""
     proc = processor(qwen_path)
     text = prompts.chat_text(proc, prompts.image_prompt(1))
-    qi = proc(text=[text], images=[qwen_img.convert("RGB")], return_tensors="pt")
+    qi = proc(text=[text], images=[qwen_view(qwen_img)], return_tensors="pt")
     return {"input_ids": qi["input_ids"][0], "pixel_values": qi["pixel_values"].to(torch.bfloat16),
             "image_grid_thw": qi["image_grid_thw"], "dino_px": dino_pixels(dino_img, dino_size)[None],
             "modality": "i1", "views": torch.tensor([int(view)])}
 
 
 def prep_render(render: Image.Image, *, qwen_path: str, dino_size: int = 512, view: int = 0):
-    """Single image from a dataset render: Qwen gets the raw frame, DINO the alpha crop."""
+    """Single image from a dataset render: Qwen gets the full frame, DINO the alpha crop."""
     return prep_image(render, dino_view(render), qwen_path=qwen_path, dino_size=dino_size, view=view)
 
 
@@ -128,7 +138,7 @@ def prep_images(qwen_imgs: Sequence[Image.Image], dino_imgs: Sequence[Image.Imag
     proc = processor(qwen_path)
     max_px = tok_per_view * px_per_token(proc)
     text = prompts.chat_text(proc, prompts.image_prompt(n))
-    qi = proc(text=[text], images=[cap_image(q.convert("RGB"), max_px) for q in qwen_imgs], return_tensors="pt")
+    qi = proc(text=[text], images=[cap_image(qwen_view(q), max_px) for q in qwen_imgs], return_tensors="pt")
     return {"input_ids": qi["input_ids"][0], "pixel_values": qi["pixel_values"].to(torch.bfloat16),
             "image_grid_thw": qi["image_grid_thw"],
             "dino_px": torch.stack([dino_pixels(d, dino_size) for d in dino_imgs]),

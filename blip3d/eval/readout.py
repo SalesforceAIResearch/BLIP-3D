@@ -16,9 +16,9 @@
 """SS-tower readout: 64³ occupancy IoU against the GT structure for the image arm and the
 text arm, plus text self-consistency (the same caption, seeds 0 and 1). Released SS sampler, EMA weights.
 
-Difference from v12, on purpose: the image arm uses the TRAINING framing (``prep_render``: Qwen sees the raw render,
-DINO the alpha crop) and the view ``5 + (sha[:8] + 3) % 7``; v12's readout went through eval_fusion_v22, which
-composited the render on white for Qwen. Text-arm numbers are comparable with v12's; image-arm numbers are not.
+Difference from v12, on purpose: the image arm uses the TRAINING framing (``prep_render``: Qwen sees the full render
+composited on black, DINO the alpha crop) and the view ``5 + (sha[:8] + 3) % 7``; v12's readout went through
+eval_fusion_v22, which composited the render on white for Qwen. Text-arm numbers are comparable with v12's; image-arm numbers are not.
 """
 from __future__ import annotations
 

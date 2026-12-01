@@ -39,6 +39,14 @@ RELEASED_TEX = StageParams(12, 1.0, 0.0, (0.6, 0.9), 3.0)
 # moves to [0.9, 1]
 TEXT_SS = replace(RELEASED_SS, steps=24, cfg=10.0)
 TEXT_TEX = StageParams(24, 7.5, 0.5, (0.9, 1.0), 5.0)
+# image path texture (2026-11-22, setting "B" of experiments/sampler_e2e): same high-noise CFG window as the text path,
+# cfg 3.5 / rescale 0.7. RELEASED_TEX is kept for reproducing earlier numbers.
+IMAGE_TEX = StageParams(24, 3.5, 0.7, (0.9, 1.0), 5.0)
+# 24 steps for every stage (2026-11-24, user decision for a uniform sampler): on val200 image (experiments/sampler_e2e
+# C/E/F) SS 24 and shape 24 do not change Chamfer / F-score significantly; shape 24 makes the median normal consistency
+# slightly worse (p<0.001) and adds ~10-15 s per asset. RELEASED_SS / RELEASED_SHAPE stay for reproducing earlier numbers.
+IMAGE_SS = replace(RELEASED_SS, steps=24)
+SHAPE_24 = replace(RELEASED_SHAPE, steps=24)
 
 
 @dataclass(frozen=True)
@@ -56,8 +64,8 @@ class Preset:
         return d
 
 
-IMAGE = Preset(RELEASED_SS, RELEASED_SHAPE, RELEASED_TEX)
-TEXT = Preset(TEXT_SS, RELEASED_SHAPE, TEXT_TEX)
+IMAGE = Preset(IMAGE_SS, SHAPE_24, IMAGE_TEX)
+TEXT = Preset(TEXT_SS, SHAPE_24, TEXT_TEX)
 
 
 def preset_for(modality: Literal["i1", "im", "t"], *, unified: bool = False) -> Preset:

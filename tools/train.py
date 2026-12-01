@@ -22,6 +22,7 @@ Resume is automatic: the config's ``resume`` checkpoint if set, else the latest 
 from __future__ import annotations
 
 import argparse
+import gc
 import json
 import os
 import sys
@@ -116,6 +117,14 @@ def main():
     from blip3d.data import build_mixture
     mix = build_mixture(r.data_path(), per_gpu_bs=r.compute.per_gpu_bs, seed=r.seed, resume_step=resume_step,
                         compat_replay=r.compat.data_replay, align_points=r.road, qwen_path=qwen)
+    # The manifests leave ~13M long-lived Python objects in every rank. A full gen-2 GC walks all of them
+    # (14-15 s on one core, GPU idle) at a different moment on each rank, so the other ranks wait in NCCL
+    # one rank after another (4-node unify: 16.9 s/it -> 8.9 s/it once frozen). Freezing them also keeps
+    # the forked dataloader workers' pages copy-on-write clean.
+    gc.collect()
+    gc.freeze()
+    if rank == 0:
+        print(f"[blip3d] gc.freeze: {gc.get_freeze_count()} objects frozen", flush=True)
     if rank == 0:
         n_tr = sum(p.numel() for p in model.parameters() if p.requires_grad)
         print(f"[blip3d] {r.name}: stage {r.stage} tower {r.tower} | trainable {n_tr / 1e6:.1f}M | "

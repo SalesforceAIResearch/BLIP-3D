@@ -202,6 +202,8 @@ def task_configs(cfg: Dict[str, Any], *, align_points: bool) -> List[TaskConfig]
     env = _paths_env()
     d = dict(cfg.get("defaults") or {})
     cond = dict(d.pop("cond", None) or {})
+    if set(cond) - {"dino_size", "im_tok_per_view"}:
+        raise ValueError(f"defaults.cond: unknown fields {sorted(set(cond) - {'dino_size', 'im_tok_per_view'})}")
     road_points = int(d.pop("road_points", ROAD_POINTS))
     out = []
     names = set()
