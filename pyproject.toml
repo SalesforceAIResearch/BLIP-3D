@@ -7,7 +7,7 @@ name = "blip3d"
 version = "0.1.0.dev0"
 description = "BLIP3D: one model for image-, multi-image- and text-to-3D generation"
 requires-python = ">=3.10"
-license = {text = "Apache-2.0"}
+license = {text = "CC-BY-NC-4.0"}
 dependencies = [
     "torch==2.6.0",
     "torchvision==0.21.0",

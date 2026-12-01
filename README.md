@@ -6,7 +6,7 @@
 <a href="docs/TRAIN.md"><img src="https://img.shields.io/badge/Docs-Training-blue" alt="Training"></a>
 <a href="docs/EVAL.md"><img src="https://img.shields.io/badge/Docs-Evaluation-blue" alt="Evaluation"></a>
 <a href="data_toolkit/README.md"><img src="https://img.shields.io/badge/Docs-Data%20Toolkit-blue" alt="Data toolkit"></a>
-<a href="LICENSE.txt"><img src="https://img.shields.io/badge/License-Apache%202.0-green" alt="License"></a>
+<a href="LICENSE.txt"><img src="https://img.shields.io/badge/License-CC%20BY--NC%204.0-lightgrey" alt="License"></a>
 
 Weikai Huang, An Yan, Luyu Yang, Jieyu Zhang, Ziqi Ma, Hongqiao Chen, Jared Darlington, Bohao Chen, Chenhao Zheng,
 Letian Zhang, Sijun Li, Georgia Gkioxari, Zhongzheng Ren, Silvio Savarese, Ranjay Krishna, Zeyuan Chen, Ran Xu
@@ -321,7 +321,7 @@ assets/         figures used on this page
 
 ## ⚖️ License
 
-BLIP-3D project code is released under the [Apache License 2.0](LICENSE.txt). The pinned TRELLIS.2 submodule and
+BLIP-3D project code is released under the [Creative Commons Attribution-NonCommercial 4.0 International License (CC BY-NC 4.0)](LICENSE.txt). The pinned TRELLIS.2 submodule and
 vendored ROAD/Uni3D code retain their own licenses and notices; see [Third-Party Notices](THIRD_PARTY_NOTICES.md).
 External encoder and teacher weights are obtained from their original providers.
 

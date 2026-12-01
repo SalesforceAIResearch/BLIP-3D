@@ -79,4 +79,4 @@ Complete your CLA here: <https://cla.salesforce.com/sign-cla>
 
 # License
 
-BLIP-3D project code is released under the [Apache License 2.0](LICENSE.txt). Contributions are accepted under that license. The TRELLIS.2 submodule and vendored ROAD/Uni3D code retain their own licenses and notices; see [Third-Party Notices](THIRD_PARTY_NOTICES.md).
+BLIP-3D project code is released under the [Creative Commons Attribution-NonCommercial 4.0 International License (CC BY-NC 4.0)](LICENSE.txt). Contributions are accepted under that license. The TRELLIS.2 submodule and vendored ROAD/Uni3D code retain their own licenses and notices; see [Third-Party Notices](THIRD_PARTY_NOTICES.md).

@@ -1,5 +1,5 @@
 # Copyright (c) 2026, Salesforce, Inc.
-# SPDX-License-Identifier: Apache-2
+# SPDX-License-Identifier: CC-BY-NC-4.0
 """BLIP-3D demo: image, multi-image or text to a PBR-textured 3D asset.
 
     python app.py --separate SS_CKPT SHAPE_CKPT TEX_CKPT [--port 7860] [--share]
