@@ -1,0 +1,596 @@
+{
+  "image": [
+    {
+      "id": "img_heavywalkermech_ee6d",
+      "title": "Heavy Walker Mech",
+      "note": "Crisp olive armor plating, yellow cockpit frame & missile pods vs. dark blurred geometry.",
+      "orbit": "26deg 76deg auto",
+      "prompt": "",
+      "model": "assets/models/img_heavywalkermech_ee6d.glb",
+      "poster": "assets/posters/img_heavywalkermech_ee6d.webp",
+      "inputs": [
+        "assets/inputs/img_heavywalkermech_ee6d_0.webp"
+      ],
+      "models": [
+        {
+          "name": "BLIP-3D (Ours)",
+          "tag": "Ours \u00b7 PBR",
+          "accent": true,
+          "model": "assets/models/img_heavywalkermech_ee6d.glb",
+          "poster": "assets/posters/img_heavywalkermech_ee6d.webp",
+          "size_mb": 9.2
+        },
+        {
+          "name": "TRELLIS.2-4B",
+          "tag": "Baseline",
+          "accent": false,
+          "model": "assets/models/t2_img_heavywalkermech_ee6d.glb",
+          "size_mb": 9.0
+        }
+      ],
+      "size_mb": 9.2
+    },
+    {
+      "id": "img_neonscifihelmet_e495",
+      "title": "Neon Sci-Fi Helmet",
+      "note": "Spin to the back: BLIP-3D preserves glowing magenta circuit trails; TRELLIS.2 turns blank dark grey.",
+      "orbit": "148deg 76deg auto",
+      "prompt": "",
+      "model": "assets/models/img_neonscifihelmet_e495.glb",
+      "poster": "assets/posters/img_neonscifihelmet_e495.webp",
+      "inputs": [
+        "assets/inputs/img_neonscifihelmet_e495_0.webp"
+      ],
+      "models": [
+        {
+          "name": "BLIP-3D (Ours)",
+          "tag": "Ours \u00b7 PBR",
+          "accent": true,
+          "model": "assets/models/img_neonscifihelmet_e495.glb",
+          "poster": "assets/posters/img_neonscifihelmet_e495.webp",
+          "size_mb": 10.8
+        },
+        {
+          "name": "TRELLIS.2-4B",
+          "tag": "Baseline",
+          "accent": false,
+          "model": "assets/models/t2_img_neonscifihelmet_e495.glb",
+          "size_mb": 8.3
+        }
+      ],
+      "size_mb": 10.8
+    },
+    {
+      "id": "img_goldensaxophone_7bb1",
+      "title": "Golden Brass Saxophone",
+      "note": "Accurate metallic gold PBR reflectance vs. flat dull matte charcoal plastic.",
+      "orbit": "26deg 78deg auto",
+      "prompt": "",
+      "model": "assets/models/img_goldensaxophone_7bb1.glb",
+      "poster": "assets/posters/img_goldensaxophone_7bb1.webp",
+      "inputs": [
+        "assets/inputs/img_goldensaxophone_7bb1_0.webp"
+      ],
+      "models": [
+        {
+          "name": "BLIP-3D (Ours)",
+          "tag": "Ours \u00b7 PBR",
+          "accent": true,
+          "model": "assets/models/img_goldensaxophone_7bb1.glb",
+          "poster": "assets/posters/img_goldensaxophone_7bb1.webp",
+          "size_mb": 7.3
+        },
+        {
+          "name": "TRELLIS.2-4B",
+          "tag": "Baseline",
+          "accent": false,
+          "model": "assets/models/t2_img_goldensaxophone_7bb1.glb",
+          "size_mb": 6.8
+        }
+      ],
+      "size_mb": 7.3
+    },
+    {
+      "id": "fimg_redpanda",
+      "title": "Guitar Red Panda",
+      "note": "Vibrant fur shading, turquoise sash & clean guitar on both front and back vs. muddy brown back.",
+      "orbit": "28deg 76deg auto",
+      "prompt": "",
+      "model": "assets/models/fimg_redpanda.glb",
+      "poster": "assets/posters/fimg_redpanda.webp",
+      "inputs": [
+        "assets/inputs/fimg_redpanda_0.webp"
+      ],
+      "models": [
+        {
+          "name": "BLIP-3D (Ours)",
+          "tag": "Ours \u00b7 PBR",
+          "accent": true,
+          "model": "assets/models/fimg_redpanda.glb",
+          "poster": "assets/posters/fimg_redpanda.webp",
+          "size_mb": 7.4
+        },
+        {
+          "name": "TRELLIS.2-4B",
+          "tag": "Baseline",
+          "accent": false,
+          "model": "assets/models/t2_fimg_redpanda.glb",
+          "size_mb": 7.8
+        }
+      ],
+      "size_mb": 7.4
+    },
+    {
+      "id": "fimg_rattan",
+      "title": "Woven Rattan Armchair",
+      "note": "Open woven horizontal rattan back slats vs. solid closed shell hallucinated by TRELLIS.2.",
+      "orbit": "152deg 74deg auto",
+      "prompt": "",
+      "model": "assets/models/fimg_rattan.glb",
+      "poster": "assets/posters/fimg_rattan.webp",
+      "inputs": [
+        "assets/inputs/fimg_rattan_0.webp"
+      ],
+      "models": [
+        {
+          "name": "BLIP-3D (Ours)",
+          "tag": "Ours \u00b7 PBR",
+          "accent": true,
+          "model": "assets/models/fimg_rattan.glb",
+          "poster": "assets/posters/fimg_rattan.webp",
+          "size_mb": 8.1
+        },
+        {
+          "name": "TRELLIS.2-4B",
+          "tag": "Baseline",
+          "accent": false,
+          "model": "assets/models/t2_fimg_rattan.glb",
+          "size_mb": 7.1
+        }
+      ],
+      "size_mb": 8.1
+    },
+    {
+      "id": "fimg_alien",
+      "title": "Spiky Blue Alien",
+      "note": "Rich metallic blue skin, sharp golden dorsal spikes & fiery claws vs. grey-brown fused spikes.",
+      "orbit": "28deg 76deg auto",
+      "prompt": "",
+      "model": "assets/models/fimg_alien.glb",
+      "poster": "assets/posters/fimg_alien.webp",
+      "inputs": [
+        "assets/inputs/fimg_alien_0.webp"
+      ],
+      "models": [
+        {
+          "name": "BLIP-3D (Ours)",
+          "tag": "Ours \u00b7 PBR",
+          "accent": true,
+          "model": "assets/models/fimg_alien.glb",
+          "poster": "assets/posters/fimg_alien.webp",
+          "size_mb": 8.1
+        },
+        {
+          "name": "TRELLIS.2-4B",
+          "tag": "Baseline",
+          "accent": false,
+          "model": "assets/models/t2_fimg_alien.glb",
+          "size_mb": 7.7
+        }
+      ],
+      "size_mb": 8.1
+    }
+  ],
+  "text": [
+    {
+      "id": "p_books",
+      "title": "Colored Book Stack & Candle",
+      "note": "Paper Fig. 8 \u00b7 Exact red\u2192green\u2192blue order with candle on top vs. swapped colors & green block.",
+      "orbit": "28deg 72deg auto",
+      "prompt": "A stack of three books: a red one at the bottom, a green one in the middle and a blue one on top, with a candle standing on the blue book.",
+      "model": "assets/models/p_books.glb",
+      "poster": "assets/posters/p_books.webp",
+      "inputs": [],
+      "models": [
+        {
+          "name": "BLIP-3D (Ours)",
+          "tag": "Native Text\u21923D \u00b7 PBR",
+          "accent": true,
+          "model": "assets/models/p_books.glb",
+          "poster": "assets/posters/p_books.webp",
+          "size_mb": 6.5
+        },
+        {
+          "name": "TRELLIS-text-XL",
+          "tag": "Text Baseline",
+          "accent": false,
+          "model": "assets/models/tt_p_books.glb",
+          "size_mb": 1.1
+        }
+      ],
+      "size_mb": 6.5
+    },
+    {
+      "id": "text_camera_s0",
+      "title": "Vintage Film Camera",
+      "note": "Photorealistic stitched leather body, strap & machined chrome lens/dials vs. pale clay box.",
+      "orbit": "26deg 76deg auto",
+      "prompt": "a retro film camera with a leather strap and chrome dials",
+      "model": "assets/models/text_camera_s0.glb",
+      "size_mb": 8.3,
+      "poster": "assets/posters/text_camera_s0.webp",
+      "inputs": [],
+      "models": [
+        {
+          "name": "BLIP-3D (Ours)",
+          "tag": "Native Text\u21923D \u00b7 PBR",
+          "accent": true,
+          "model": "assets/models/text_camera_s0.glb",
+          "size_mb": 8.3,
+          "poster": "assets/posters/text_camera_s0.webp"
+        },
+        {
+          "name": "TRELLIS-text-XL",
+          "tag": "Text Baseline",
+          "accent": false,
+          "model": "assets/models/tt_text_camera_s0.glb",
+          "size_mb": 1.1
+        }
+      ]
+    },
+    {
+      "id": "p_bonsai",
+      "title": "Bonsai Growing from Leather Boot",
+      "note": "Paper Fig. 8 \u00b7 Follows multi-part composition (boot + moss + bonsai) vs. ordinary bonsai pot.",
+      "orbit": "26deg 76deg auto",
+      "prompt": "A bonsai tree growing out of an old leather boot, with tiny moss patches on the boot, a miniature wooden ladder leaning against the trunk and a small bird nest in the branches.",
+      "model": "assets/models/p_bonsai.glb",
+      "poster": "assets/posters/p_bonsai.webp",
+      "inputs": [],
+      "models": [
+        {
+          "name": "BLIP-3D (Ours)",
+          "tag": "Native Text\u21923D \u00b7 PBR",
+          "accent": true,
+          "model": "assets/models/p_bonsai.glb",
+          "poster": "assets/posters/p_bonsai.webp",
+          "size_mb": 10.1
+        },
+        {
+          "name": "TRELLIS-text-XL",
+          "tag": "Text Baseline",
+          "accent": false,
+          "model": "assets/models/tt_p_bonsai.glb",
+          "size_mb": 1.1
+        }
+      ],
+      "size_mb": 10.1
+    },
+    {
+      "id": "p_fountain",
+      "title": "Granite Fountain & Bronze Fish",
+      "note": "Paper Fig. 8 \u00b7 Separates rough grey granite basin from polished bronze fish statue on top.",
+      "orbit": "24deg 76deg auto",
+      "prompt": "A stone fountain made of rough grey granite with a polished bronze fish statue on top.",
+      "model": "assets/models/p_fountain.glb",
+      "poster": "assets/posters/p_fountain.webp",
+      "inputs": [],
+      "models": [
+        {
+          "name": "BLIP-3D (Ours)",
+          "tag": "Native Text\u21923D \u00b7 PBR",
+          "accent": true,
+          "model": "assets/models/p_fountain.glb",
+          "poster": "assets/posters/p_fountain.webp",
+          "size_mb": 8.7
+        },
+        {
+          "name": "TRELLIS-text-XL",
+          "tag": "Text Baseline",
+          "accent": false,
+          "model": "assets/models/tt_p_fountain.glb",
+          "size_mb": 1.1
+        }
+      ],
+      "size_mb": 8.7
+    },
+    {
+      "id": "p_knight",
+      "title": "Polished Steel Knight Helmet",
+      "note": "Paper Fig. 22 \u00b7 True mirror-polished metallic steel PBR + red velvet plume vs. matte charcoal.",
+      "orbit": "26deg 76deg auto",
+      "prompt": "A knight helmet made of mirror-polished steel with a red velvet plume.",
+      "model": "assets/models/p_knight.glb",
+      "poster": "assets/posters/p_knight.webp",
+      "inputs": [],
+      "models": [
+        {
+          "name": "BLIP-3D (Ours)",
+          "tag": "Native Text\u21923D \u00b7 PBR",
+          "accent": true,
+          "model": "assets/models/p_knight.glb",
+          "poster": "assets/posters/p_knight.webp",
+          "size_mb": 8.9
+        },
+        {
+          "name": "TRELLIS-text-XL",
+          "tag": "Text Baseline",
+          "accent": false,
+          "model": "assets/models/tt_p_knight.glb",
+          "size_mb": 1.1
+        }
+      ],
+      "size_mb": 8.9
+    },
+    {
+      "id": "p_knot",
+      "title": "Trefoil Knot Sculpture",
+      "note": "Paper Fig. 8 \u00b7 Exact 3-lobed mathematical overhand knot topology vs. merged blob.",
+      "orbit": "24deg 76deg auto",
+      "prompt": "A trefoil knot sculpture, a single thick tube tied into a three-lobed overhand knot.",
+      "model": "assets/models/p_knot.glb",
+      "poster": "assets/posters/p_knot.webp",
+      "inputs": [],
+      "models": [
+        {
+          "name": "BLIP-3D (Ours)",
+          "tag": "Native Text\u21923D \u00b7 PBR",
+          "accent": true,
+          "model": "assets/models/p_knot.glb",
+          "poster": "assets/posters/p_knot.webp",
+          "size_mb": 9.4
+        },
+        {
+          "name": "TRELLIS-text-XL",
+          "tag": "Text Baseline",
+          "accent": false,
+          "model": "assets/models/tt_p_knot.glb",
+          "size_mb": 1.1
+        }
+      ],
+      "size_mb": 9.4
+    }
+  ],
+  "multiview": [
+    {
+      "id": "mv_shaman",
+      "title": "Tribal Shaman Figurine",
+      "note": "1-view input only shows the hood; 4 unposed views recover the painted face, braids & bead necklace.",
+      "orbit": "18deg 76deg auto",
+      "highlight_input": 2,
+      "input_labels": [
+        "View 1 (1-View)",
+        "View 2",
+        "Opposite View",
+        "View 4"
+      ],
+      "prompt": "",
+      "model": "assets/models/mv_shaman_4v.glb",
+      "poster": "assets/posters/mv_shaman.webp",
+      "inputs": [
+        "assets/inputs/mv_shaman_0.webp",
+        "assets/inputs/mv_shaman_1.webp",
+        "assets/inputs/mv_shaman_2.webp",
+        "assets/inputs/mv_shaman_3.webp"
+      ],
+      "models": [
+        {
+          "name": "BLIP-3D (4 Views)",
+          "tag": "Ours \u00b7 4 Unposed Views",
+          "accent": true,
+          "model": "assets/models/mv_shaman_4v.glb",
+          "poster": "assets/posters/mv_shaman.webp",
+          "size_mb": 6.9
+        },
+        {
+          "name": "BLIP-3D (1 View)",
+          "tag": "Single View Only",
+          "accent": false,
+          "model": "assets/models/mv_shaman_1v.glb",
+          "size_mb": 7.2
+        }
+      ],
+      "size_mb": 6.9
+    },
+    {
+      "id": "mv_leafy",
+      "title": "Forest Spirit Figurine",
+      "note": "1-view input only shows her hair from behind; 4 views recover the exact face, curls & leaf outfit.",
+      "orbit": "18deg 76deg auto",
+      "highlight_input": 2,
+      "input_labels": [
+        "View 1 (1-View)",
+        "View 2",
+        "Opposite View",
+        "View 4"
+      ],
+      "prompt": "",
+      "model": "assets/models/mv_leafy_4v.glb",
+      "poster": "assets/posters/mv_leafy.webp",
+      "inputs": [
+        "assets/inputs/mv_leafy_0.webp",
+        "assets/inputs/mv_leafy_1.webp",
+        "assets/inputs/mv_leafy_2.webp",
+        "assets/inputs/mv_leafy_3.webp"
+      ],
+      "models": [
+        {
+          "name": "BLIP-3D (4 Views)",
+          "tag": "Ours \u00b7 4 Unposed Views",
+          "accent": true,
+          "model": "assets/models/mv_leafy_4v.glb",
+          "poster": "assets/posters/mv_leafy.webp",
+          "size_mb": 7.7
+        },
+        {
+          "name": "BLIP-3D (1 View)",
+          "tag": "Single View Only",
+          "accent": false,
+          "model": "assets/models/mv_leafy_1v.glb",
+          "size_mb": 7.5
+        }
+      ],
+      "size_mb": 7.7
+    },
+    {
+      "id": "mv_billboard",
+      "title": "Vintage Billboard",
+      "note": "1-view input is edge-on; 4 views recover the crisp vintage car & figure illustration instead of gibberish.",
+      "orbit": "20deg 76deg auto",
+      "highlight_input": 2,
+      "input_labels": [
+        "View 1 (1-View)",
+        "View 2",
+        "Opposite View",
+        "View 4"
+      ],
+      "prompt": "",
+      "model": "assets/models/mv_billboard_4v.glb",
+      "poster": "assets/posters/mv_billboard.webp",
+      "inputs": [
+        "assets/inputs/mv_billboard_0.webp",
+        "assets/inputs/mv_billboard_1.webp",
+        "assets/inputs/mv_billboard_2.webp",
+        "assets/inputs/mv_billboard_3.webp"
+      ],
+      "models": [
+        {
+          "name": "BLIP-3D (4 Views)",
+          "tag": "Ours \u00b7 4 Unposed Views",
+          "accent": true,
+          "model": "assets/models/mv_billboard_4v.glb",
+          "poster": "assets/posters/mv_billboard.webp",
+          "size_mb": 6.7
+        },
+        {
+          "name": "BLIP-3D (1 View)",
+          "tag": "Single View Only",
+          "accent": false,
+          "model": "assets/models/mv_billboard_1v.glb",
+          "size_mb": 6.2
+        }
+      ],
+      "size_mb": 6.7
+    },
+    {
+      "id": "mv_cyberpunk",
+      "title": "Cyberpunk Agent",
+      "note": "1-view input shows only the coat back; 4 views recover the sunglasses, blonde hair & purple shirt.",
+      "orbit": "20deg 76deg auto",
+      "highlight_input": 2,
+      "input_labels": [
+        "View 1 (1-View)",
+        "View 2",
+        "Opposite View",
+        "View 4"
+      ],
+      "prompt": "",
+      "model": "assets/models/mv_cyberpunk_4v.glb",
+      "poster": "assets/posters/mv_cyberpunk.webp",
+      "inputs": [
+        "assets/inputs/mv_cyberpunk_0.webp",
+        "assets/inputs/mv_cyberpunk_1.webp",
+        "assets/inputs/mv_cyberpunk_2.webp",
+        "assets/inputs/mv_cyberpunk_3.webp"
+      ],
+      "models": [
+        {
+          "name": "BLIP-3D (4 Views)",
+          "tag": "Ours \u00b7 4 Unposed Views",
+          "accent": true,
+          "model": "assets/models/mv_cyberpunk_4v.glb",
+          "poster": "assets/posters/mv_cyberpunk.webp",
+          "size_mb": 8.0
+        },
+        {
+          "name": "BLIP-3D (1 View)",
+          "tag": "Single View Only",
+          "accent": false,
+          "model": "assets/models/mv_cyberpunk_1v.glb",
+          "size_mb": 8.9
+        }
+      ],
+      "size_mb": 8.0
+    },
+    {
+      "id": "mv_angler",
+      "title": "Deep-Sea Anglerfish",
+      "note": "1-view input hides the jaws; 4 views recover the open mouth and translucent fangs.",
+      "orbit": "22deg 76deg auto",
+      "highlight_input": 2,
+      "input_labels": [
+        "View 1 (1-View)",
+        "View 2",
+        "Opposite View",
+        "View 4"
+      ],
+      "prompt": "",
+      "model": "assets/models/mv_angler_4v.glb",
+      "poster": "assets/posters/mv_angler.webp",
+      "inputs": [
+        "assets/inputs/mv_angler_0.webp",
+        "assets/inputs/mv_angler_1.webp",
+        "assets/inputs/mv_angler_2.webp",
+        "assets/inputs/mv_angler_3.webp"
+      ],
+      "models": [
+        {
+          "name": "BLIP-3D (4 Views)",
+          "tag": "Ours \u00b7 4 Unposed Views",
+          "accent": true,
+          "model": "assets/models/mv_angler_4v.glb",
+          "poster": "assets/posters/mv_angler.webp",
+          "size_mb": 7.4
+        },
+        {
+          "name": "BLIP-3D (1 View)",
+          "tag": "Single View Only",
+          "accent": false,
+          "model": "assets/models/mv_angler_1v.glb",
+          "size_mb": 7.5
+        }
+      ],
+      "size_mb": 7.4
+    },
+    {
+      "id": "mv_biker",
+      "title": "Dirtbike Biker Figurine",
+      "note": "4 unposed views lock in clean sunglasses, facial expression & rear suspenders across all sides.",
+      "orbit": "22deg 76deg auto",
+      "highlight_input": 2,
+      "input_labels": [
+        "View 1 (1-View)",
+        "View 2",
+        "Opposite View",
+        "View 4"
+      ],
+      "prompt": "",
+      "model": "assets/models/mv_biker_4v.glb",
+      "poster": "assets/posters/mv_biker.webp",
+      "inputs": [
+        "assets/inputs/mv_biker_0.webp",
+        "assets/inputs/mv_biker_1.webp",
+        "assets/inputs/mv_biker_2.webp",
+        "assets/inputs/mv_biker_3.webp"
+      ],
+      "models": [
+        {
+          "name": "BLIP-3D (4 Views)",
+          "tag": "Ours \u00b7 4 Unposed Views",
+          "accent": true,
+          "model": "assets/models/mv_biker_4v.glb",
+          "poster": "assets/posters/mv_biker.webp",
+          "size_mb": 7.5
+        },
+        {
+          "name": "BLIP-3D (1 View)",
+          "tag": "Single View Only",
+          "accent": false,
+          "model": "assets/models/mv_biker_1v.glb",
+          "size_mb": 8.0
+        }
+      ],
+      "size_mb": 7.5
+    }
+  ]
+}

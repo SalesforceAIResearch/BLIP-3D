@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BLIP-3D — Unified Text, Image &amp; Multi-View to 3D Generation</title>
+  <meta name="description" content="BLIP-3D: Fully Open Recipe and Data for Unified Text-to-3D and Image-to-3D Generation with Full PBR Materials." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&family=Tilt+Neon&display=swap" rel="stylesheet" />
+  <script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@3.5.0/dist/model-viewer.min.js"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true"></div>
+
+  <!-- Top Navigation -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="#top" aria-label="BLIP-3D">
+        <span class="neon-blip">BLIP</span><span class="neon-3d">-3D</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#video">Video</a>
+        <a href="#gallery">3D Comparisons</a>
+        <a href="#pbr">PBR &amp; Apps</a>
+        <a href="#results">Results</a>
+        <a href="#citation">BibTeX</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero Section -->
+    <section class="hero container">
+      <div class="hero-badge">Fully Open Recipe · Weights · 1.92M Training Data · Benchmark</div>
+      <h1 class="hero-title">
+        <span class="neon-blip">BLIP</span><span class="neon-3d">-3D</span>
+      </h1>
+      <p class="hero-subtitle">
+        Fully Open Recipe and Data for Unified Text-to-3D and Image-to-3D Generation
+      </p>
+
+      <div class="authors">
+        <a href="https://weikaih04.github.io/" target="_blank" rel="noopener">Weikai Huang<sup>1,4,*</sup></a>
+        <a href="https://zzxslp.github.io/" target="_blank" rel="noopener">An Yan<sup>4</sup></a>
+        <a href="https://luluyuyuyang.github.io/" target="_blank" rel="noopener">Luyu Yang<sup>4</sup></a>
+        <a href="https://jieyuz2.github.io/" target="_blank" rel="noopener">Jieyu Zhang<sup>1</sup></a>
+        <a href="https://ziqi-ma.github.io/" target="_blank" rel="noopener">Ziqi Ma<sup>2</sup></a>
+        <a href="https://openreview.net/profile?id=~Sijun_Li2" target="_blank" rel="noopener">Sijun Li<sup>1</sup></a>
+        <a href="https://jareddarlington.github.io/" target="_blank" rel="noopener">Jared Darlington<sup>1</sup></a>
+        <a href="https://scholar.google.com/citations?user=X5X-Ub0AAAAJ" target="_blank" rel="noopener">Hongqiao Chen<sup>2</sup></a>
+        <span>Bohao Chen<sup>1</sup></span>
+        <a href="https://hellomuffin.github.io/" target="_blank" rel="noopener">Chenhao Zheng<sup>1,4</sup></a>
+        <a href="https://letian-zhang.github.io/" target="_blank" rel="noopener">Letian Zhang<sup>4</sup></a>
+      </div>
+      <div class="authors authors-senior">
+        <a href="https://profiles.stanford.edu/silvio-savarese" target="_blank" rel="noopener">Silvio Savarese<sup>4</sup></a>
+        <a href="https://georgiagkioxari.com/" target="_blank" rel="noopener">Georgia Gkioxari<sup>2</sup></a>
+        <a href="https://jason718.github.io/" target="_blank" rel="noopener">Zhongzheng Ren<sup>3</sup></a>
+        <a href="https://ranjaykrishna.com/" target="_blank" rel="noopener">Ranjay Krishna<sup>1</sup></a>
+        <a href="https://zeyuan-chen.com/" target="_blank" rel="noopener">Zeyuan Chen<sup>4</sup></a>
+        <a href="https://www.salesforce.com/blog/author/ran-xu/" target="_blank" rel="noopener">Ran Xu<sup>4</sup></a>
+      </div>
+      <div class="affiliations">
+        <span><sup>1</sup>University of Washington</span>
+        <span><sup>2</sup>Caltech</span>
+        <span><sup>3</sup>UNC-Chapel Hill</span>
+        <span><sup>4</sup>Salesforce AI Research</span>
+      </div>
+
+      <div class="logo-strip">
+        <img src="assets/logos/uw_dark.png" alt="University of Washington" class="inst-logo" />
+        <img src="assets/logos/caltech.png" alt="Caltech" class="inst-logo" />
+        <img src="assets/logos/unc_dark.png" alt="UNC-Chapel Hill" class="inst-logo" />
+        <img src="assets/logos/salesforce.png" alt="Salesforce AI Research" class="inst-logo" />
+      </div>
+
+      <div class="cta-row">
+        <a class="btn btn-glass" href="https://arxiv.org/abs/2612.04855" target="_blank" rel="noopener">arXiv Paper</a>
+        <a class="btn btn-glass" href="https://huggingface.co/papers/2612.04855" target="_blank" rel="noopener">HF Paper</a>
+        <a class="btn btn-glass" href="https://github.com/SalesforceAIResearch/BLIP-3D" target="_blank" rel="noopener">GitHub Code</a>
+        <a class="btn btn-glass" href="https://huggingface.co/collections/weikaih/blip-3d-6b0f63cc734f543f1bf202f4" target="_blank" rel="noopener">HF Models &amp; Data</a>
+        <a class="btn btn-glass" href="https://huggingface.co/spaces/weikaih/BLIP-3D" target="_blank" rel="noopener">HF Space Demo</a>
+      </div>
+    </section>
+
+    <!-- Demo Video -->
+    <section id="video" class="container section">
+      <div class="video-frame">
+        <video controls playsinline preload="metadata" poster="assets/teaser.webp">
+          <source src="assets/video/blip3d_demo.mp4" type="video/mp4" />
+        </video>
+      </div>
+      <p class="section-caption">
+        <strong>One model, three tasks.</strong> BLIP-3D turns a text prompt, a single image, or 2–4 unposed views into a full PBR 3D asset using a unified Qwen3-VL-2B + DINOv3 conditioning stack and O-Voxel flows.
+      </p>
+    </section>
+
+    <!-- Highlights Strip -->
+    <section class="container section-tight">
+      <div class="highlights-grid">
+        <div class="highlight-card">
+          <div class="hl-num">3-in-1</div>
+          <div class="hl-label">Unified Modalities</div>
+          <p>Text-to-3D, single-image, and unposed multi-view share the same weights and sampler.</p>
+        </div>
+        <div class="highlight-card">
+          <div class="hl-num">1.92M</div>
+          <div class="hl-label">Open Training Assets</div>
+          <p>Includes <strong>BLIP3D-Real</strong> (646K curated real assets) and <strong>BLIP3D-Synthetic</strong> (482K long-tail synthetic assets).</p>
+        </div>
+        <div class="highlight-card">
+          <div class="hl-num">Full PBR</div>
+          <div class="hl-label">Production-Ready GLB</div>
+          <p>512³ geometry and material flows exporting Base Color, Roughness, Metallic, and Normal maps.</p>
+        </div>
+        <div class="highlight-card">
+          <div class="hl-num">100% Open</div>
+          <div class="hl-label">Code, Data &amp; Benchmark</div>
+          <p>Full 3-stage training recipe, data toolkit, pretrained checkpoints, and blip3d-test200 scoring suite.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive 3D Comparison Showcase -->
+    <section id="gallery" class="container section">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Interactive 3D Model Comparisons</h2>
+          <p class="section-sub">Synchronized side-by-side 3D comparisons from the paper: Image-to-3D vs. TRELLIS.2-4B, compositional Text-to-3D vs. TRELLIS-text-XL, and 4-view unposed vs. 1-view BLIP-3D. Drag any viewer to orbit both models together.</p>
+        </div>
+        <div class="controls-bar">
+          <div class="env-switcher" role="group" aria-label="Lighting environment">
+            <span class="ctrl-label">Light</span>
+            <button class="pill-btn active" data-env="neon">Neon</button>
+            <button class="pill-btn" data-env="studio">Studio</button>
+            <button class="pill-btn" data-env="forest">Forest</button>
+            <button class="pill-btn" data-env="sunset">Sunset</button>
+          </div>
+          <button id="toggle-rotate" class="pill-btn active" title="Toggle auto-rotation">Auto-Rotate: On</button>
+          <button id="featured-reset" class="pill-btn" type="button">Reset View</button>
+        </div>
+      </div>
+
+      <!-- Task Tabs -->
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="image" role="tab" aria-selected="true">
+          Image to 3D <span class="tab-count">6</span>
+        </button>
+        <button class="tab-btn" data-tab="text" role="tab" aria-selected="false">
+          Text to 3D <span class="tab-count">6</span>
+        </button>
+        <button class="tab-btn" data-tab="multiview" role="tab" aria-selected="false">
+          Multi-View to 3D <span class="tab-count">6</span>
+        </button>
+      </div>
+
+      <!-- Input Condition Bar -->
+      <div class="condition-bar">
+        <div class="condition-left">
+          <div class="condition-meta">
+            <span id="featured-tag" class="task-tag">Image to 3D</span>
+            <span class="sync-pill">⇄ Synchronized Cameras</span>
+          </div>
+          <h3 id="featured-title" class="featured-title">Heavy Walker Mech</h3>
+          <p id="featured-note" class="compare-note"></p>
+        </div>
+        <div id="featured-condition" class="condition-right"></div>
+      </div>
+
+      <!-- Synchronized Multi-Model Comparison Stage -->
+      <div id="comparison-stage" class="comparison-stage cols-2"></div>
+
+      <!-- Example Selector Grid -->
+      <div class="selector-label">Select an example to compare</div>
+      <div id="gallery-grid" class="gallery-grid"></div>
+    </section>
+
+    <!-- PBR Breakdown & Downstream Applications -->
+    <section id="pbr" class="container section">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Full PBR Materials &amp; Applications</h2>
+          <p class="section-sub">BLIP-3D predicts physically based albedo, metallic, roughness, and surface geometry—ready for relighting, scene retexturing, and robotics simulation.</p>
+        </div>
+      </div>
+
+      <div class="pbr-strip">
+        <figure class="pbr-item">
+          <img src="assets/pbr/rgb.webp" alt="Final PBR Render" loading="lazy" />
+          <figcaption>Final Render</figcaption>
+        </figure>
+        <figure class="pbr-item">
+          <img src="assets/pbr/basecolor.webp" alt="Base Color" loading="lazy" />
+          <figcaption>Base Color</figcaption>
+        </figure>
+        <figure class="pbr-item">
+          <img src="assets/pbr/roughness.webp" alt="Roughness" loading="lazy" />
+          <figcaption>Roughness</figcaption>
+        </figure>
+        <figure class="pbr-item">
+          <img src="assets/pbr/metallic.webp" alt="Metallic" loading="lazy" />
+          <figcaption>Metallic</figcaption>
+        </figure>
+        <figure class="pbr-item">
+          <img src="assets/pbr/normal.webp" alt="Normal" loading="lazy" />
+          <figcaption>Normal</figcaption>
+        </figure>
+      </div>
+
+      <div class="apps-grid">
+        <div class="app-card">
+          <video autoplay loop muted playsinline preload="metadata">
+            <source src="assets/video/room_retex.mp4" type="video/mp4" />
+          </video>
+          <div class="app-caption">
+            <strong>Scene &amp; Room Retexturing</strong>
+            <span>Drop-in PBR assets with consistent relighting across indoor environments.</span>
+          </div>
+        </div>
+        <div class="app-card">
+          <video autoplay loop muted playsinline preload="metadata">
+            <source src="assets/video/robot_app.mp4" type="video/mp4" />
+          </video>
+          <div class="app-caption">
+            <strong>Embodied AI &amp; Robotics Simulation</strong>
+            <span>Watertight, physically plausible meshes ready for manipulation and simulation.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Benchmark Results -->
+    <section id="results" class="container section">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Quantitative Results on blip3d-test200</h2>
+          <p class="section-sub">Image-to-3D evaluation on 200 held-out assets scored against reference geometry and appearance.</p>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="results-table">
+          <thead>
+            <tr>
+              <th>Method</th>
+              <th>CD ↓</th>
+              <th>F@0.01 ↑</th>
+              <th>F@0.05 ↑</th>
+              <th>LPIPS ↓</th>
+              <th>PSNR ↑</th>
+              <th>FID ↓</th>
+              <th>CMMD ↓</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="row-ours">
+              <td><strong>BLIP-3D (Ours)</strong></td>
+              <td><strong>.0248</strong></td>
+              <td><strong>.654</strong></td>
+              <td><strong>.960</strong></td>
+              <td><strong>.165</strong></td>
+              <td><strong>16.04</strong></td>
+              <td><strong>81.8</strong></td>
+              <td><strong>.022</strong></td>
+            </tr>
+            <tr>
+              <td>TRELLIS.2</td>
+              <td>.0284</td>
+              <td>.624</td>
+              <td>.948</td>
+              <td>.191</td>
+              <td>15.18</td>
+              <td>90.0</td>
+              <td>.041</td>
+            </tr>
+            <tr>
+              <td>Hunyuan3D 2.1</td>
+              <td>.0328</td>
+              <td>.584</td>
+              <td>.931</td>
+              <td>.212</td>
+              <td>13.88</td>
+              <td>93.8</td>
+              <td>.049</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- BibTeX Citation -->
+    <section id="citation" class="container section">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">Citation</h2>
+        </div>
+        <button id="copy-bib" class="pill-btn" type="button">Copy BibTeX</button>
+      </div>
+      <pre id="bibtex-code" class="bibtex-box"><code>@article{huang2026blip3d,
+  title   = {BLIP-3D: Fully Open Recipe and Data for Unified Text-to-3D and Image-to-3D Generation},
+  author  = {Huang, Weikai and Yan, An and Yang, Luyu and Zhang, Jieyu and Ma, Ziqi and Li, Sijun and
+             Darlington, Jared and Chen, Hongqiao and Chen, Bohao and Zheng, Chenhao and Zhang, Letian and
+             Savarese, Silvio and Gkioxari, Georgia and Ren, Zhongzheng and Krishna, Ranjay and Chen, Zeyuan and Xu, Ran},
+  journal = {arXiv preprint arXiv:2612.04855},
+  year    = {2026}
+}</code></pre>
+    </section>
+  </main>
+
+  <footer class="footer container">
+    <p>
+      BLIP-3D · Released under <a href="https://github.com/SalesforceAIResearch/BLIP-3D/blob/main/LICENSE.txt" target="_blank" rel="noopener">CC BY-NC 4.0</a> ·
+      <a href="https://github.com/SalesforceAIResearch/BLIP-3D" target="_blank" rel="noopener">GitHub</a> ·
+      <a href="https://huggingface.co/collections/weikaih/blip-3d-6b0f63cc734f543f1bf202f4" target="_blank" rel="noopener">Hugging Face</a>
+    </p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
