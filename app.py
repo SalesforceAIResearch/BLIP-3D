@@ -4,8 +4,8 @@
 
     python app.py --separate SS_CKPT SHAPE_CKPT TEX_CKPT [--port 7860] [--share]
 
-The result is shown in an interactive <model-viewer> lit by the TRELLIS.2 demo's HDRI environments (forest, sunset,
-courtyard; ACES tone mapping, black ground) and offered as a GLB.
+The result is shown in an interactive <model-viewer> lit by HDRI environments (neon, studio, forest, sunset,
+courtyard; AgX tone mapping) and offered as a GLB.
 """
 from __future__ import annotations
 
@@ -41,12 +41,17 @@ from blip3d.infer.presets import preset_for  # noqa: E402
 MAX_SEED = 2**31 - 1
 OUT_ROOT = os.path.join(tempfile.gettempdir(), "blip3d_demo")
 EXAMPLE_PROMPTS = [
-    "a modern armchair with light oak legs and teal fabric upholstery",
-    "a red vintage-style electric guitar with a white pickguard",
-    "a small potted succulent in a white ceramic pot",
-    "a yellow toy excavator",
-    "a brass desk lamp with a green glass shade",
+    "a retro film camera with a leather strap and chrome dials",
+    "a carved wooden owl with large amber eyes and detailed feathers",
+    "an antique gramophone with a large brass horn and a walnut cabinet",
+    "a chrome espresso machine with wooden handles and a brass pressure gauge",
+    "a vintage mint-green typewriter with round ivory keys",
+    "a wooden treasure chest with iron bands, overflowing with gold coins",
+    "a wooden pirate ship with white sails and a carved figurehead",
+    "a worn brown leather hiking boot with red laces",
 ]
+_IMG_EXTS = (".png", ".jpg", ".jpeg", ".webp")
+DEFAULT_EXPORT = (200_000, 2048, True)
 
 PIPE: Pipeline | None = None
 # Training renders: 1024 px, object long side ~53% of the frame (val200 median; p10-p90 0.40-0.59).
@@ -71,7 +76,8 @@ def _rembg(img: Image.Image) -> Image.Image:
                              transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225])])
     rgb = img.convert("RGB")
     with torch.no_grad():
-        pred = REMBG(tf(rgb).unsqueeze(0).cuda())[-1].sigmoid()[0, 0].cpu()
+        p = next(REMBG.parameters())  # BiRefNet may load in fp16 (config dtype): match its device and dtype
+        pred = REMBG(tf(rgb).unsqueeze(0).to(p.device, p.dtype))[-1].float().sigmoid()[0, 0].cpu()
     mask = transforms.ToPILImage()(pred).resize(rgb.size)
     out = rgb.copy()
     out.putalpha(mask)
@@ -115,16 +121,84 @@ def viewer_html(glb: str) -> str:
     return f"""
 <div class="viewer lit">
   <model-viewer src="{src}" camera-controls auto-rotate auto-rotate-delay="1500" rotation-per-second="20deg"
-     environment-image="{env(HDRIS[0])}" tone-mapping="aces" exposure="1.0" shadow-intensity="0"
-     interaction-prompt="none" camera-orbit="35deg 72deg auto" style="width:100%;height:100%;background:#000">
+     environment-image="{env(HDRIS[0])}" tone-mapping="agx" exposure="1.05" shadow-intensity="0.75" shadow-softness="0.85"
+     interaction-prompt="none" loading="eager" camera-orbit="35deg 72deg auto"
+     style="width:100%;height:100%;background:radial-gradient(ellipse 85% 65% at 50% 42%, rgba(255,255,255,0.03) 0%, rgba(0,0,0,0) 70%), linear-gradient(105deg, #0b2329 0%, #090b0f 48%, #26120c 100%)">
   </model-viewer>
   <div class="env-row">{btns}</div>
 </div>"""
 
 
-# HDRIs of the TRELLIS.2 demo, converted from EXR to Radiance .hdr (what <model-viewer> reads) at start-up.
-HDRIS = ("forest", "sunset", "courtyard")
+# Default "neon" HDRI matches the BLIP-3D teaser / demo-video softbox stage (teal-left, warm-right, top softbox,
+# lilac rim, front fill), followed by TRELLIS.2's studio / forest / sunset / courtyard HDRIs.
+HDRIS = ("neon", "studio", "forest", "sunset", "courtyard")
 ENV_DIR = os.path.join(OUT_ROOT, "env")
+
+
+def _build_neon_hdr(studio_bgr: np.ndarray) -> np.ndarray:
+    """Synthesize a linear float32 equirectangular HDRI matching BLIP-3D's Cycles demo stage (blender_stage.py):
+    studio.exr * 0.55 on the upper hemisphere, dark glossy floor below, teal-to-warm horizon wall, and the four
+    sharp rectangular Cycles Area lights (key, rim_cool, rim_warm, fill) for crisp metallic PBR reflections."""
+    h, w = studio_bgr.shape[:2]
+    u = (np.arange(w, dtype=np.float32) + 0.5) / w
+    v = (np.arange(h, dtype=np.float32) + 0.5) / h
+    phi = (u - 0.5) * (2.0 * np.pi)
+    theta = (0.5 - v) * np.pi
+    ct = np.cos(theta)[:, None]
+    dx = ct * np.sin(phi)[None, :]
+    dy = np.sin(theta)[:, None] * np.ones((1, w), dtype=np.float32)
+    dz = ct * np.cos(phi)[None, :]
+
+    # Base studio.exr * 0.55 (blender_stage.py --hdri_strength 0.55), darkened on the lower glossy floor
+    floor_atten = np.clip((dy + 0.14) / 0.18, 0.18, 1.0)
+    hdr = studio_bgr.astype(np.float32) * (0.55 * floor_atten[..., None])
+
+    # Subtle teal-left to warm-right horizon wall glow (blender_stage.py wall emission)
+    wall_y = np.clip(1.0 - np.abs(dy - 0.08) / 0.28, 0.0, 1.0)
+    wall_y = wall_y * wall_y * (3.0 - 2.0 * wall_y)
+    wx = np.clip(dx * 1.1 + 0.5, 0.0, 1.0)
+    wm = wall_y * np.where(dz < 0.0, 1.35, 0.55)
+    hdr[..., 0] += wm * (0.150 * (1.0 - wx) + 0.026 * wx)  # BGR order for OpenCV
+    hdr[..., 1] += wm * (0.135 * (1.0 - wx) + 0.055 * wx)
+    hdr[..., 2] += wm * (0.016 * (1.0 - wx) + 0.180 * wx)
+
+    # Exact 4 rectangular Cycles Area lights from blender_stage.py (Blender Z-up -> glTF Y-up: x, z, -y)
+    origin = np.array([0.0, 0.7, 0.0], dtype=np.float32)
+    lights = [
+        ((-3.2, -4.0, 4.6), 620.0, 3.5, (1.00, 0.96, 0.90)),  # key
+        ((-3.6,  3.4, 3.0), 520.0, 2.0, (0.55, 0.90, 1.00)),  # rim_cool
+        (( 3.8,  3.2, 2.6), 520.0, 2.0, (1.00, 0.62, 0.40)),  # rim_warm
+        (( 4.0, -3.0, 1.6), 130.0, 4.0, (1.00, 1.00, 1.00)),  # fill
+    ]
+    up_ref = np.array([0.0, 1.0, 0.0], dtype=np.float32)
+    for (bx, by, bz), energy, size, (cr, cg, cb) in lights:
+        P = np.array([bx, bz, -by], dtype=np.float32)
+        N = origin - P
+        N = N / np.linalg.norm(N)
+        U = np.cross(up_ref, N)
+        U = U / np.linalg.norm(U)
+        V = np.cross(N, U)
+        denom = dx * N[0] + dy * N[1] + dz * N[2]
+        num = float(np.dot(P - origin, N))
+        valid = denom < -1e-5
+        t = np.where(valid, num / np.where(valid, denom, -1.0), -1.0)
+        hx = origin[0] + t * dx - P[0]
+        hy = origin[1] + t * dy - P[1]
+        hz = origin[2] + t * dz - P[2]
+        hu = hx * U[0] + hy * U[1] + hz * U[2]
+        hv = hx * V[0] + hy * V[1] + hz * V[2]
+        half = 0.5 * size
+        feather = 0.06 * half
+        eu = np.clip((half - np.abs(hu)) / feather, 0.0, 1.0)
+        ev = np.clip((half - np.abs(hv)) / feather, 0.0, 1.0)
+        eu = eu * eu * (3.0 - 2.0 * eu)
+        ev = ev * ev * (3.0 - 2.0 * ev)
+        mask = np.where(t > 0.0, eu * ev, 0.0)
+        rad = (energy * 0.50) / (np.pi * size * size)
+        hdr[..., 0] += mask * rad * cb
+        hdr[..., 1] += mask * rad * cg
+        hdr[..., 2] += mask * rad * cr
+    return hdr
 
 
 def _prepare_envs():
@@ -132,7 +206,12 @@ def _prepare_envs():
     import trellis2
     src = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(trellis2.__file__))), "assets", "hdri")
     os.makedirs(ENV_DIR, exist_ok=True)
+    studio_im = cv2.imread(os.path.join(src, "studio.exr"), cv2.IMREAD_UNCHANGED)
+    studio = studio_im[..., :3] if studio_im is not None else np.full((512, 1024, 3), 0.12, dtype=np.float32)
+    cv2.imwrite(os.path.join(ENV_DIR, "neon.hdr"), _build_neon_hdr(studio))
     for k in HDRIS:
+        if k == "neon":
+            continue
         cv2.imwrite(os.path.join(ENV_DIR, f"{k}.hdr"), cv2.imread(os.path.join(src, f"{k}.exr"), cv2.IMREAD_UNCHANGED)[..., :3])
 
 
@@ -158,9 +237,23 @@ def _export(mw, path: str, faces: int, tex: int, remesh: bool) -> str:
     return path
 
 
-def _run(prep, seed: int, req: gr.Request | None, knobs=None, export=(500_000, 2048, True)):
+def _prune_outputs(max_keep: int = 24):
+    """Keep disk usage bounded on long-running Spaces without touching the shared HDRI env folder."""
+    try:
+        entries = [os.path.join(OUT_ROOT, n) for n in os.listdir(OUT_ROOT) if n != "env"]
+        dirs = [p for p in entries if os.path.isdir(p)]
+        if len(dirs) > max_keep:
+            dirs.sort(key=os.path.getmtime)
+            for p in dirs[:-max_keep]:
+                shutil.rmtree(p, ignore_errors=True)
+    except OSError:
+        pass
+
+
+def _run(prep, seed: int, req: gr.Request | None, knobs=None, export=DEFAULT_EXPORT):
     if PIPE is None:
         raise Notice("The model is still loading. Try again in a minute.")
+    _prune_outputs()
     d = os.path.join(OUT_ROOT, uuid.uuid4().hex[:12])
     os.makedirs(d, exist_ok=True)
     t0 = time.time()
@@ -181,7 +274,7 @@ def _run(prep, seed: int, req: gr.Request | None, knobs=None, export=(500_000, 2
     return viewer_html(glb), gr.update(value=glb, interactive=True), status
 
 
-def gen_image(img, seed, randomize, request: gr.Request, knobs=None, export=(500_000, 2048, True)):
+def gen_image(img, seed, randomize, request: gr.Request, knobs=None, export=DEFAULT_EXPORT):
     if img is None:
         raise Notice("Upload an image first.")
     seed = np.random.randint(0, MAX_SEED) if randomize else seed
@@ -189,8 +282,50 @@ def gen_image(img, seed, randomize, request: gr.Request, knobs=None, export=(500
     return (*_run(prep, seed, request, knobs, export), seed)
 
 
-def gen_multi(gallery, seed, randomize, request: gr.Request, knobs=None, export=(500_000, 2048, True)):
-    imgs = [preprocess(Image.open(g[0] if isinstance(g, (tuple, list)) else g)) for g in (gallery or [])]
+def _is_prepped_rgba(img: Image.Image) -> bool:
+    return img.size == (PREP_SIZE, PREP_SIZE) and img.mode == "RGBA" and bool((np.array(img)[..., 3] < 255).any())
+
+
+def _gallery_path(g):
+    if isinstance(g, (tuple, list)):
+        g = g[0]
+    if isinstance(g, dict):
+        g = g.get("path") or (g.get("image") or {}).get("path") or g.get("url")
+    return g
+
+
+def _discover_examples(examples_dir: str | None):
+    """Return (image_paths, multiview_sets) from either a structured folder (`image/`, `multiview/<name>/`)
+    or a flat folder of images."""
+    if not examples_dir or not os.path.isdir(examples_dir):
+        return [], []
+    img_root = os.path.join(examples_dir, "image")
+    if os.path.isdir(img_root):
+        img_ex = sorted(os.path.join(img_root, f) for f in os.listdir(img_root)
+                        if f.lower().endswith(_IMG_EXTS) and not f.startswith("."))[:12]
+    else:
+        img_ex = sorted(os.path.join(examples_dir, f) for f in os.listdir(examples_dir)
+                        if os.path.isfile(os.path.join(examples_dir, f)) and f.lower().endswith(_IMG_EXTS))[:12]
+    mv_ex = []
+    mv_root = os.path.join(examples_dir, "multiview")
+    if os.path.isdir(mv_root):
+        for sub in sorted(os.listdir(mv_root)):
+            sd = os.path.join(mv_root, sub)
+            if not os.path.isdir(sd):
+                continue
+            views = sorted(os.path.join(sd, f) for f in os.listdir(sd)
+                           if f.lower().endswith(_IMG_EXTS) and not f.startswith("thumb"))
+            if 2 <= len(views) <= 4:
+                thumb = os.path.join(sd, "thumb.png")
+                mv_ex.append((thumb if os.path.isfile(thumb) else views[0], views))
+    return img_ex, mv_ex
+
+
+def gen_multi(gallery, seed, randomize, request: gr.Request, knobs=None, export=DEFAULT_EXPORT):
+    imgs = []
+    for g in (gallery or []):
+        im = Image.open(_gallery_path(g))
+        imgs.append(im if _is_prepped_rgba(im) else preprocess(im))
     if not 2 <= len(imgs) <= 4:
         raise Notice("Upload two to four views of the same object.")
     seed = np.random.randint(0, MAX_SEED) if randomize else seed
@@ -198,7 +333,7 @@ def gen_multi(gallery, seed, randomize, request: gr.Request, knobs=None, export=
     return (*_run(prep, seed, request, knobs, export), seed)
 
 
-def gen_text(prompt, seed, randomize, request: gr.Request, knobs=None, export=(500_000, 2048, True)):
+def gen_text(prompt, seed, randomize, request: gr.Request, knobs=None, export=DEFAULT_EXPORT):
     if not prompt or not prompt.strip():
         raise Notice("Write a prompt first.")
     seed = np.random.randint(0, MAX_SEED) if randomize else seed
@@ -250,18 +385,30 @@ footer { display: none !important; }
 .env-btn { font: 500 12.5px 'Inter Tight', sans-serif; text-transform: capitalize; color: #cfd2d8; background: rgba(255,255,255,.08);
            border: 1px solid rgba(255,255,255,.18); border-radius: 999px; padding: 4px 12px; cursor: pointer; }
 .env-btn:hover { background: rgba(255,255,255,.16); } .env-btn.on { color: #000; background: #fff; border-color: #fff; }
+.gallery-item img, .samples img { background: radial-gradient(circle, #eef0f4 0%, #dfe3ea 100%); border-radius: 6px; }
+.dark .gallery-item img, .dark .samples img { background: radial-gradient(circle, #2a2f3a 0%, #1c1f26 100%); }
+#mv-gal .grid-wrap { padding: 38px 8px 8px !important; scrollbar-width: thin; scrollbar-color: #3a3f4b transparent; }
+#mv-gal .grid-container { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; }
+#mv-gal .thumbnail-item { aspect-ratio: 1 / 1; }
 @media (max-width: 820px) { .viewer { height: 400px; } }
 """
 
 
+def _theme():
+    return gr.themes.Base(primary_hue="blue", neutral_hue="slate", radius_size="lg",
+                          font=[gr.themes.GoogleFont("Inter Tight"), "system-ui", "sans-serif"])
+
+
 def build(examples_dir: str | None):
-    theme = gr.themes.Base(primary_hue="blue", neutral_hue="slate", radius_size="lg",
-                           font=[gr.themes.GoogleFont("Inter Tight"), "system-ui", "sans-serif"])
-    with gr.Blocks(title="BLIP-3D", theme=theme, css=CSS, head=HEAD, analytics_enabled=False) as demo:
+    img_ex, mv_ex = _discover_examples(examples_dir)
+    img_examples = mv_ds = None
+    with gr.Blocks(title="BLIP-3D", analytics_enabled=False) as demo:  # gradio 6: theme/css/head go to launch()
         gr.HTML("""<div id="hdr"><div><h1>BLIP-3D</h1>
           <p>One model for image, multi-image and text to 3D, with PBR materials.</p></div>
-          <div class="links"><a href="https://github.com/salesforce" target="_blank">Code</a>
-          <a href="#" target="_blank">Paper</a></div></div>""")
+          <div class="links"><a href="https://weikaih04.github.io/blip3d/" target="_blank">Project</a>
+          <a href="https://arxiv.org/abs/2612.04855" target="_blank">Paper</a>
+          <a href="https://github.com/SalesforceAIResearch/BLIP-3D" target="_blank">Code</a>
+          <a href="https://huggingface.co/datasets/weikaih/BLIP-3D-data" target="_blank">Data</a></div></div>""")
         with gr.Row(equal_height=False):
             with gr.Column(scale=5, elem_classes="card"):
                 mode = gr.State("image")
@@ -269,19 +416,28 @@ def build(examples_dir: str | None):
                     with gr.Tab("Image", id="image") as t_img:
                         img = gr.Image(label="Input image", type="pil", image_mode="RGBA", height=320,
                                        sources=["upload", "clipboard"])
-                        if examples_dir:
-                            ex = sorted(os.path.join(examples_dir, f) for f in os.listdir(examples_dir))[:12]
-                            gr.Examples(ex, inputs=[img], examples_per_page=12, label="Examples")
+                        if img_ex:
+                            img_examples = gr.Examples(img_ex, inputs=[img], examples_per_page=12, label="Examples")
                     with gr.Tab("Multi-view", id="multi") as t_mv:
                         gal = gr.Gallery(label="2 to 4 views, any order, no camera poses", type="filepath",
-                                         columns=4, height=320, interactive=True)
+                                         columns=2, rows=2, height=340, object_fit="contain",
+                                         elem_id="mv-gal", interactive=True)
+                        if mv_ex:
+                            mv_ds = gr.Dataset(
+                                label="Examples",
+                                components=[gr.Image(render=False, type="filepath")],
+                                samples=[[thumb] for thumb, _ in mv_ex],
+                                type="index",
+                                layout="gallery",
+                                samples_per_page=12,
+                            )
                     with gr.Tab("Text", id="text") as t_txt:
                         txt = gr.Textbox(label="Prompt", lines=4, placeholder="Describe one object…")
-                        gr.Examples([[p] for p in EXAMPLE_PROMPTS], inputs=[txt], label="Examples")
+                        txt_examples = gr.Examples([[p] for p in EXAMPLE_PROMPTS], inputs=[txt], label="Examples")
                 with gr.Accordion("Settings", open=False):
                     with gr.Row():
                         seed = gr.Slider(0, MAX_SEED, value=0, step=1, label="Seed")
-                        rnd = gr.Checkbox(value=True, label="Random seed")
+                        rnd = gr.Checkbox(value=False, label="Random seed")
                     knobs = []
                     for stage, key in (("Structure", "ss"), ("Geometry", "shape"), ("Material", "tex")):
                         d = getattr(preset_for("i1"), key)
@@ -289,9 +445,9 @@ def build(examples_dir: str | None):
                             knobs.append(gr.Slider(4, 50, value=d.steps, step=1, label=f"{stage} · steps"))
                             knobs.append(gr.Slider(0, 15, value=d.cfg, step=0.5, label=f"{stage} · guidance"))
                     with gr.Row():
-                        faces = gr.Slider(100_000, 1_000_000, value=500_000, step=50_000, label="Export · mesh faces")
-                        texres = gr.Radio([1024, 2048, 4096], value=2048, label="Export · texture size")
-                        remesh = gr.Checkbox(True, label="Remesh (closes holes; off keeps the thinnest parts but leaves holes)")
+                        faces = gr.Slider(100_000, 1_000_000, value=DEFAULT_EXPORT[0], step=50_000, label="Export · mesh faces")
+                        texres = gr.Radio([1024, 2048, 4096], value=DEFAULT_EXPORT[1], label="Export · texture size")
+                        remesh = gr.Checkbox(DEFAULT_EXPORT[2], label="Remesh (closes holes; off keeps the thinnest parts but leaves holes)")
                     gr.Markdown("Defaults follow the input type. Guidance windows stay fixed.", elem_id="note")
                 go = gr.Button("Generate", elem_id="gen")
             with gr.Column(scale=7, elem_classes="card"):
@@ -308,6 +464,14 @@ def build(examples_dir: str | None):
                 return gr.update()
 
         img.upload(on_upload, inputs=[img], outputs=[img])
+        if img_examples is not None:
+            img_examples.dataset.select(lambda: (0, False), outputs=[seed, rnd])
+        if mv_ds is not None:
+            def _pick_mv(ev: gr.SelectData):
+                return mv_ex[int(ev.index)][1], 0, False
+            mv_ds.select(_pick_mv, outputs=[gal, seed, rnd])
+        txt_examples.dataset.select(lambda: (0, False), outputs=[seed, rnd])
+
         def defaults(m):
             p = preset_for("t" if m == "text" else "i1")
             return [m] + [v for st in (p.ss, p.shape, p.tex) for v in (st.steps, st.cfg)]
@@ -322,7 +486,7 @@ def build(examples_dir: str | None):
                 if PIPE is None:
                     raise Notice("The model is still loading. Try again in a minute.")
                 if m == "image":
-                    return gen_image(preprocess(i) if i is not None and i.size != (PREP_SIZE, PREP_SIZE) else i, s, r, request, kn, ex)
+                    return gen_image(i if (i is None or _is_prepped_rgba(i)) else preprocess(i), s, r, request, kn, ex)
                 if m == "multi":
                     return gen_multi(g, s, r, request, kn, ex)
                 return gen_text(t, s, r, request, kn, ex)
@@ -330,7 +494,7 @@ def build(examples_dir: str | None):
                 gr.Warning(str(e))
                 return gr.update(), gr.update(), str(e), gr.update()
 
-        demo.load(lambda: "Model is loading, about 15 minutes after a restart" if PIPE is None else "Ready",
+        demo.load(lambda: "Model is loading, a few minutes after a restart" if PIPE is None else "Ready",
                   outputs=status)
         go.click(lambda: ("Generating… about a minute", gr.update(interactive=False)), outputs=[status, dl]).then(
             dispatch, inputs=[mode, img, gal, txt, seed, rnd, *knobs, faces, texres, remesh], outputs=[view, dl, status, seed],
@@ -352,8 +516,8 @@ def main():
     # Start the server before loading the weights: gradio gives its server thread 5 s to come up, which a process
     # busy loading ~10 GB from a network filesystem can miss.
     demo = build(a.examples).queue(max_size=20)
-    demo.launch(server_name="0.0.0.0", server_port=a.port, share=a.share, allowed_paths=[OUT_ROOT] + ([os.path.abspath(a.examples)] if a.examples else []), show_api=False,
-                prevent_thread_lock=True)
+    demo.launch(server_name="0.0.0.0", server_port=a.port, share=a.share, allowed_paths=[OUT_ROOT] + ([os.path.abspath(a.examples)] if a.examples else []), footer_links=["gradio", "settings"],
+                theme=_theme(), css=CSS, head=HEAD, prevent_thread_lock=True)
     PIPE = Pipeline.separate(*a.separate)
     print("MODEL_READY", flush=True)
     demo.block_thread()

@@ -1,0 +1,23 @@
+--- a/data/dataset_3d.py
++++ b/data/dataset_3d.py
+@@ -541,7 +541,7 @@
+ 
+ import collections.abc as container_abcs
+ int_classes = int
+-from torch._six import string_classes
++string_classes = str
+ 
+ import re
+ default_collate_err_msg_format = (
+--- a/models/ULIP_models.py
++++ b/models/ULIP_models.py
+@@ -317,7 +317,8 @@
+     # =====================================================================
+     # import the 3D backbone and specify the output point cloud feature dimension
+     from models.pointbert.point_encoder import PointTransformer
+-    config_addr = './models/pointbert/PointTransformer_8192point.yaml'
++    import os
++    config_addr = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pointbert', 'PointTransformer_8192point.yaml')
+     config = cfg_from_yaml_file(config_addr)
+     point_encoder = PointTransformer(config.model, args=args)
+     pc_feat_dims = 768

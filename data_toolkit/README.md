@@ -80,7 +80,7 @@ The prompts are in [`stages/prompts.py`](stages/prompts.py), word for word as us
 
 ## What differs from the stock TRELLIS.2 toolkit
 
-Conversion calls the TRELLIS.2 data toolkit in `third_party/TRELLIS.2/data_toolkit` (our fork). On top of upstream:
+Conversion calls the TRELLIS.2 data toolkit in `third_party/TRELLIS.2/data_toolkit` (with `third_party/patches/trellis2-blip3d.patch` applied, see `tools/setup_third_party.sh`). On top of upstream:
 
 | Problem | Effect on the data | Fix |
 |---|---|---|

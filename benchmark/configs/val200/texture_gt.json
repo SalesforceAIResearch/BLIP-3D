@@ -1,0 +1,187 @@
+{
+ "name": "abl-val200-texture-gt-v1",
+ "description": "Texture on reference geometry: every method textures the same decoded GT geometry; GT and predictions are standardized onto one xatlas UV atlas with LumiTex's released 12-view standardizer.",
+ "seed": 42,
+ "canonical_geometry": "manifest texture_gt_mesh (gt_texture_geometry.obj: geometry-only OBJ extracted from gt_reconstruction.glb by scripts/build_manifest.py)",
+ "ground_truth_mode": "lumitex_render_asset",
+ "ground_truth_asset_field": "gt_pbr_asset",
+ "ground_truth_appearance": "gt_reconstruction.glb: pbr_latent_512 decoded on the same latent geometry",
+ "conditioning_geometry_note": "Mesh-input texturing methods (e.g. TRELLIS.2, Hunyuan3D-2.1) receive gt_texture_geometry.obj; latent-conditioned methods (BLIP-3D) receive the GT shape latent of the same asset. All outputs are standardized onto the exported GT geometry atlas.",
+ "atlas_resolution": 2048,
+ "metric_resolution": 1024,
+ "render_resolution": 512,
+ "camera": {
+  "type": "orthographic",
+  "distance": 2.8,
+  "orthographic_scale": 1.0,
+  "blender_to_lumitex_raster": "identity",
+  "elevations_deg": [
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   90.0,
+   -90.0,
+   134.8344427850505,
+   342.2571503075698,
+   263.51781905210584,
+   215.5170543109332,
+   56.16671055927715,
+   56.158027321032954
+  ],
+  "azimuths_deg": [
+   0.0,
+   90.0,
+   180.0,
+   270.0,
+   0.0,
+   0.0,
+   20.910100380551807,
+   311.82341247897665,
+   216.40140422755516,
+   254.90612800657638,
+   7.410417946488881,
+   349.16754677831796
+  ],
+  "weights": [
+   1.0,
+   0.1,
+   0.5,
+   0.1,
+   0.05,
+   0.05,
+   0.01,
+   0.01,
+   0.01,
+   0.01,
+   0.01,
+   0.01
+  ]
+ },
+ "bake": {
+  "exponent": 4.0,
+  "invalid_fill": 0.5,
+  "silhouette_iou_min": 0.9
+ },
+ "model_sources": {
+  "sepA": {
+   "filename": "texture_gt_shape.glb",
+   "fixed_rotation_matrix": [
+    [
+     1,
+     0,
+     0
+    ],
+    [
+     0,
+     1,
+     0
+    ],
+    [
+     0,
+     0,
+     1
+    ]
+   ]
+  },
+  "unifyB": {
+   "filename": "texture_gt_shape.glb",
+   "fixed_rotation_matrix": [
+    [
+     1,
+     0,
+     0
+    ],
+    [
+     0,
+     1,
+     0
+    ],
+    [
+     0,
+     0,
+     1
+    ]
+   ]
+  },
+  "sepC": {
+   "filename": "texture_gt_shape.glb",
+   "fixed_rotation_matrix": [
+    [
+     1,
+     0,
+     0
+    ],
+    [
+     0,
+     1,
+     0
+    ],
+    [
+     0,
+     0,
+     1
+    ]
+   ]
+  },
+  "trellis2": {
+   "filename": "texture_gt_shape.glb",
+   "fixed_rotation_matrix": [
+    [
+     1,
+     0,
+     0
+    ],
+    [
+     0,
+     1,
+     0
+    ],
+    [
+     0,
+     0,
+     1
+    ]
+   ]
+  },
+  "hunyuan3d21": {
+   "filename": "texture_gt_shape.obj",
+   "fixed_rotation_matrix": [
+    [
+     1,
+     0,
+     0
+    ],
+    [
+     0,
+     1,
+     0
+    ],
+    [
+     0,
+     0,
+     1
+    ]
+   ]
+  }
+ },
+ "metrics": {
+  "paper_aligned": [
+   "CLIP-I",
+   "LPIPS"
+  ],
+  "dataset_level": [
+   "FID",
+   "CLIP-FID",
+   "CMMD"
+  ],
+  "masked_diagnostics": [
+   "PSNR",
+   "SSIM"
+  ]
+ },
+ "aggregation_note": "LumiTex-release values are single-pair metrics averaged over cases. Dataset-level distribution metrics are additionally computed once over the complete image set.",
+ "representation_warning": "Shape and PBR GT are decoded TRELLIS.2 latents, not the raw source assets. Shape metrics use the raw decoder OBJ (gt_shape.obj); texture canonicalization uses the geometry-only OBJ extracted from the exported GT PBR GLB so GT geometry and appearance coincide exactly.",
+ "note_2026_09_10": "Per-pair FID/CLIP-FID/CMMD are not reported (single-image covariance is NaN under scipy 1.15 sqrtm); dataset-level FID/CLIP-FID/CMMD over all cases are.",
+ "note_release": "Release copy of the paper Texture-GT config (val200). Every numeric field is unchanged. scripts/make_run_configs.py writes a per-run copy whose model_sources lists exactly the scored models."
+}

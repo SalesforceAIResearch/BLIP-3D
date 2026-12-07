@@ -1,0 +1,38 @@
+# Scoring env "blip3d-bench" (python 3.11). torch/torchvision are installed by setup.sh from the
+# cu124 index: torch==2.6.0  torchvision==0.21.0.
+#
+# Pinned versions = versions recorded in the env used for the paper numbers.
+numpy==1.26.4
+scipy==1.15.3
+scikit-learn==1.7.2
+Pillow==13.0.0
+timm==1.0.24
+open_clip_torch==3.3.0
+transformers==5.2.0
+PyYAML==6.0.3
+tqdm==4.67.3
+# Versions of the packages below were not recorded for the paper env; lower bounds only.
+# Shape-GT
+open3d>=0.18
+trimesh>=4.4
+# HY3D / TRELLIS.2-E2E point sampling and encoders
+fpsample>=0.3.3
+munch
+easydict
+termcolor
+h5py
+ftfy
+regex
+matplotlib
+pandas
+huggingface_hub
+safetensors
+# Texture-GT (LumiTex standardizer + metrics); openai/CLIP is installed from git by setup.sh
+xatlas
+opencv-python-headless
+scikit-image
+lpips
+clean-fid
+absl-py
+pybind11
+ninja

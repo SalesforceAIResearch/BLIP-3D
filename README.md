@@ -1,22 +1,42 @@
-![](assets/teaser.webp)
+<a href="https://weikaih04.github.io/blip3d/assets/video/blip3d_demo.mp4"><img src="assets/teaser_video.webp" alt="Watch BLIP-3D Demo Video"></a>
 
 # BLIP-3D: Fully Open Recipe and Data for Unified Text-to-3D and Image-to-3D Generation
 
-<a href="paper/BLIP-3D.pdf"><img src="https://img.shields.io/badge/Paper-PDF-b31b1b.svg" alt="Paper"></a>
-<a href="docs/TRAIN.md"><img src="https://img.shields.io/badge/Docs-Training-blue" alt="Training"></a>
-<a href="docs/EVAL.md"><img src="https://img.shields.io/badge/Docs-Evaluation-blue" alt="Evaluation"></a>
-<a href="data_toolkit/README.md"><img src="https://img.shields.io/badge/Docs-Data%20Toolkit-blue" alt="Data toolkit"></a>
+<p>
+<a href="https://weikaih04.github.io/blip3d/"><img src="https://img.shields.io/badge/Project-Page-2f5bea?logo=googlechrome&logoColor=white" alt="Project Page"></a>
+<a href="https://huggingface.co/spaces/weikaih/BLIP-3D"><img src="https://img.shields.io/badge/%F0%9F%A4%97%20Live%20Demo-Space-ff9d00" alt="Live Demo"></a>
+<a href="https://arxiv.org/abs/2612.04855"><img src="https://img.shields.io/badge/arXiv-2612.04855-b31b1b.svg" alt="arXiv"></a>
+<a href="https://huggingface.co/papers/2612.04855"><img src="https://img.shields.io/badge/%F0%9F%A4%97%20Paper-2612.04855-ffd21e" alt="HF Paper"></a>
+<a href="https://huggingface.co/weikaih/BLIP-3D"><img src="https://img.shields.io/badge/%F0%9F%A4%97%20Model-BLIP--3D-ffd21e" alt="Model"></a>
+<a href="https://huggingface.co/datasets/weikaih/BLIP-3D-data"><img src="https://img.shields.io/badge/%F0%9F%A4%97%20Dataset-BLIP--3D--data-ffd21e" alt="Dataset"></a>
+<a href="https://huggingface.co/collections/weikaih/blip-3d-6b0f63cc734f543f1bf202f4"><img src="https://img.shields.io/badge/%F0%9F%A4%97%20Collection-BLIP--3D-blue" alt="Collection"></a>
 <a href="LICENSE.txt"><img src="https://img.shields.io/badge/License-CC%20BY--NC%204.0-lightgrey" alt="License"></a>
+</p>
 
-Weikai Huang, An Yan, Luyu Yang, Jieyu Zhang, Ziqi Ma, Hongqiao Chen, Jared Darlington, Bohao Chen, Chenhao Zheng,
-Letian Zhang, Sijun Li, Georgia Gkioxari, Zhongzheng Ren, Silvio Savarese, Ranjay Krishna, Zeyuan Chen, Ran Xu
+<sub>Docs: <a href="docs/TRAIN.md">Training</a> · <a href="docs/EVAL.md">Evaluation</a> · <a href="data_toolkit/README.md">Data Toolkit</a> · <a href="benchmark/README.md">Benchmark</a></sub>
 
-<sub>University of Washington · Caltech · UNC-Chapel Hill · Salesforce AI Research</sub>
+[Weikai Huang](https://weikaih04.github.io/)<sup>1,4,*</sup>, [An Yan](https://zzxslp.github.io/)<sup>4</sup>, [Luyu Yang](https://luluyuyuyang.github.io/)<sup>4</sup>, [Jieyu Zhang](https://jieyuz2.github.io/)<sup>1</sup>, [Ziqi Ma](https://ziqi-ma.github.io/)<sup>2</sup>, [Hongqiao Chen](https://scholar.google.com/citations?user=X5X-Ub0AAAAJ)<sup>2</sup>, [Jared Darlington](https://jareddarlington.github.io/)<sup>1</sup>, Bohao Chen<sup>1</sup>, [Chenhao Zheng](https://hellomuffin.github.io/)<sup>1,4</sup>, [Letian Zhang](https://letian-zhang.github.io/)<sup>4</sup>, [Sijun Li](https://openreview.net/profile?id=~Sijun_Li2)<sup>1</sup>, [Georgia Gkioxari](https://georgiagkioxari.com/)<sup>2</sup>, [Zhongzheng Ren](https://jason718.github.io/)<sup>3</sup>, [Silvio Savarese](https://profiles.stanford.edu/silvio-savarese)<sup>4</sup>, [Ranjay Krishna](https://ranjaykrishna.com/)<sup>1</sup>, [Zeyuan Chen](https://zeyuan-chen.com/)<sup>4</sup>, [Ran Xu](https://www.salesforce.com/blog/author/ran-xu/)<sup>4</sup>
+
+<sup>1</sup>University of Washington &nbsp;·&nbsp; <sup>2</sup>Caltech &nbsp;·&nbsp; <sup>3</sup>UNC-Chapel Hill &nbsp;·&nbsp; <sup>4</sup>Salesforce AI Research
+
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logos/uw_dark.png">
+    <img src="assets/logos/uw.png" alt="University of Washington" height="28" />
+  </picture>&nbsp;&nbsp;&nbsp;&nbsp;
+  <img src="assets/logos/caltech.png" alt="Caltech" height="24" />&nbsp;&nbsp;&nbsp;&nbsp;
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logos/unc_dark.png">
+    <img src="assets/logos/unc.png" alt="UNC-Chapel Hill" height="28" />
+  </picture>&nbsp;&nbsp;&nbsp;&nbsp;
+  <img src="assets/logos/salesforce.png" alt="Salesforce AI Research" height="32" />
+</p>
 
 **BLIP-3D** is a single 3D generative model that turns a **text prompt**, a **single image**, or **two to four
-unposed images** into a 3D asset with full PBR materials. It conditions the TRELLIS.2 sparse-structure, shape and
-texture flows on a frozen Qwen3-VL-2B and DINOv3 encoder pair through a trained connector. The training recipe and
-the code are released here; checkpoints and data follow (see the roadmap).
+unposed images** into a 3D asset with full PBR materials. It conditions the O-Voxel sparse-structure, geometry and
+PBR material flows on a frozen Qwen3-VL-2B and DINOv3 encoder pair through a trained connector. Code, pretrained
+checkpoints, training/evaluation datasets, and an interactive demo are all released — try it directly on our
+[**Hugging Face Space**](https://huggingface.co/spaces/weikaih/BLIP-3D).
 
 
 ## ✨ Features
@@ -47,10 +67,21 @@ concepts that real collections lack).
 - [x] Benchmark runner
 - [x] Data toolkit: conversion, quality filtering, captioning, synthetic data ([data_toolkit/](data_toolkit/README.md))
 - [x] Throughput tooling ([docs/PERFORMANCE.md](docs/PERFORMANCE.md))
-- [ ] Pretrained checkpoints
-- [ ] BLIP3D-Real and BLIP3D-Synthetic data
-- [ ] blip3d-test200 benchmark and scoring code
-- [ ] Gradio demo
+- [x] Pretrained checkpoints ([weikaih/BLIP-3D](https://huggingface.co/weikaih/BLIP-3D))
+- [x] BLIP3D-Real and BLIP3D-Synthetic data ([weikaih/BLIP-3D-data](https://huggingface.co/datasets/weikaih/BLIP-3D-data))
+- [x] blip3d-test200 / val200 benchmark ([data](https://huggingface.co/datasets/weikaih/BLIP-3D-data/tree/main/benchmark)) and scoring code ([benchmark/](benchmark/README.md))
+- [x] Interactive Gradio demo ([Hugging Face Space](https://huggingface.co/spaces/weikaih/BLIP-3D) & local `app.py`)
+- [x] Project page ([weikaih04.github.io/blip3d](https://weikaih04.github.io/blip3d/))
+- [ ] 1024³ cascaded checkpoint high-resolution 3D asset generation
+
+
+## 🎮 Interactive Demo
+
+Try BLIP-3D directly in the browser on [**Hugging Face Spaces**](https://huggingface.co/spaces/weikaih/BLIP-3D) (image, multi-view, and text to 3D with interactive PBR viewer and GLB export), or launch the same Gradio demo locally after installation:
+
+```sh
+python app.py --separate SS_CKPT SHAPE_CKPT TEX_CKPT
+```
 
 
 ## 🛠️ Installation
@@ -61,18 +92,19 @@ concepts that real collections lack).
 - **Software**:
   - The [CUDA Toolkit](https://developer.nvidia.com/cuda-toolkit-archive) 12.4 is needed to compile the extensions.
   - [Conda](https://docs.anaconda.com/miniconda/install/#quick-command-line-install) is recommended for managing dependencies.
-  - Python 3.10.
+  - Python 3.12 (3.11+; Pillow 13 dropped 3.10).
 
 ### Installation Steps
-1. Clone the repo. TRELLIS.2 is a submodule under `third_party/`:
+1. Clone the repo. TRELLIS.2 is an upstream submodule under `third_party/`; our changes to it are applied as a patch:
     ```sh
-    git clone --recursive https://github.com/weikaih04/BLIP-3D.git
+    git clone https://github.com/SalesforceAIResearch/BLIP-3D.git
     cd BLIP-3D
+    bash tools/setup_third_party.sh   # submodule checkout + third_party/patches/trellis2-blip3d.patch
     ```
 
 2. Create the environment and install the core dependencies (pinned in `requirements.txt`):
     ```sh
-    conda create -n blip3d python=3.10 && conda activate blip3d
+    conda create -n blip3d python=3.12 && conda activate blip3d
     pip install torch==2.6.0 torchvision==0.21.0 --index-url https://download.pytorch.org/whl/cu124
     pip install -e .
     ```
@@ -81,7 +113,7 @@ concepts that real collections lack).
    [setup script](third_party/TRELLIS.2/setup.sh) installs most of them:
     - `flash-attn` 2.7.3 (training additionally uses FlashAttention-3 from its `hopper/` directory)
     - `flex_gemm`, `cumesh`, `spconv-cu124`, `nvdiffrast`
-    - `o_voxel`: `pip install -e third_party/TRELLIS.2/o-voxel`
+    - `o_voxel`: `pip install --no-deps --no-build-isolation -e third_party/TRELLIS.2/o-voxel` (`--no-deps` keeps the pinned numpy; its runtime deps are in `requirements.txt`)
 
 4. Tell the code where things live. Package code contains no absolute paths; everything is read from one file:
     ```sh
@@ -99,11 +131,11 @@ concepts that real collections lack).
 
 ## 📦 Pretrained Weights
 
-Checkpoints are not released yet. This table will be filled in when they are.
+The three-flow model is on the Hugging Face Hub: [**weikaih/BLIP-3D**](https://huggingface.co/weikaih/BLIP-3D) (`ss_ema/`, `shape_ema/`, `tex_ema/`: EMA weights at 300k steps; pass these three folders to `Pipeline.separate`).
 
 | Model | Input | Flows | Link |
 | :--- | :--- | :--- | :--- |
-| **BLIP-3D** (three flows) | text, image, multi-image | structure 64³ → shape 512³ → material 512³ | coming soon |
+| **BLIP-3D** (three flows) | text, image, multi-image | structure 64³ → shape 512³ → material 512³ | [weikaih/BLIP-3D](https://huggingface.co/weikaih/BLIP-3D) |
 | **BLIP-3D-Unified** | text, image, multi-image | one model for all three | coming soon |
 
 
@@ -183,7 +215,7 @@ pipe.export(lat, "out/chair")                                  # full.glb, shape
 
 Frozen Qwen3-VL and DINOv3 encoders and a trained connector turn text or one or more images into condition tokens.
 Three DiTs read them by cross-attention and denoise structure, geometry and material one after another, and frozen
-TRELLIS.2 decoders produce the asset.
+O-Voxel VAE decoders produce the asset.
 
 ## 📊 Results
 
@@ -207,7 +239,7 @@ Image-to-3D on blip3d-test200 (200 held-out assets, scored against the reference
 | TRELLIS.2 | .0284 | .624 | .948 | .191 | 15.18 |
 | Hunyuan3D 2.1 | .0328 | .584 | .931 | .212 | 13.88 |
 
-The full tables, the text-to-3D and multi-view comparisons and the analysis are in the [paper](paper/BLIP-3D.pdf).
+The full tables, the text-to-3D and multi-view comparisons and the analysis are in the [paper](https://arxiv.org/abs/2612.04855).
 
 ## 📚 Data
 
@@ -217,6 +249,43 @@ BLIP-3D is trained on 1.92M assets. Two collections are new: **BLIP3D-Real**, 64
 Software Heritage, filtered, cleaned and captioned at several granularities with per-part material descriptions, and
 **BLIP3D-Synthetic**, 482K synthetic assets for concepts that real collections lack.
 
+### Released Training Data
+
+The processed training data is on the Hugging Face Hub:
+[**weikaih/BLIP-3D-data**](https://huggingface.co/datasets/weikaih/BLIP-3D-data) (gated; access is granted
+automatically after accepting the terms). It contains O-Voxel latents for **1,433,828** real assets plus the **481,995** BLIP3D-Synthetic assets (sparse structure
+64³ + shape 512³) and PBR material latents for **1,031,447** of them, together with quality scores, captions and the
+training / evaluation splits (about 875 GB). No original meshes are redistributed.
+
+| Source | Geometry latents | Material latents |
+| :--- | ---: | ---: |
+| **BLIP3D-Real-Sketchfab** (`SketchfabV1/`) 🆕 | 349,393 | 286,160 |
+| **BLIP3D-Real-SWH** (`SWH/`) 🆕 | 296,935 | 207,418 |
+| **BLIP3D-Synthetic** (`Synthetic/`, with generated source images) 🆕 | 481,995 | 481,993 |
+| TexVerse (`TexVerse/`, re-processed) | 494,287 | 386,955 |
+| Objaverse-XL GitHub (`ObjaverseXL_github/`) | 227,687 | 107,931 |
+| Objaverse-XL Sketchfab (`ObjaverseXL_sketchfab/`) | 55,264 | 34,319 |
+| HSSD / ABO / Toys4k | 10,262 | 8,664 |
+
+Each source is a folder with tar shards per latent type (`ss_latents/`, `shape_latents/`, `pbr_latents/`; one
+`<sha256>.npz` per asset) and an `index.parquet` mapping every asset to its shards and scores:
+
+```python
+from huggingface_hub import hf_hub_download
+import pandas as pd, tarfile, numpy as np, io
+
+repo = "weikaih/BLIP-3D-data"
+idx = pd.read_parquet(hf_hub_download(repo, "TexVerse/index.parquet", repo_type="dataset"))
+row = idx.iloc[0]
+shard = hf_hub_download(repo, f"TexVerse/{row.ss_shard}", repo_type="dataset")
+with tarfile.open(shard) as t:
+    z = np.load(io.BytesIO(t.extractfile(f"{row.sha256}.npz").read()))
+```
+
+> ⚠️ All files are derived from third-party assets. Copyright of each source asset remains with its original
+> author(s) and is governed by that asset's license; the data is provided for non-commercial research use.
+> The synthetic assets are generated by us. Conditioning renders of the real assets will be added later.
+
 ## 🏋️ Training
 
 We provide the full training code and the configs of every stage. The complete reference (hyperparameters, data
@@ -224,7 +293,7 @@ format, checkpoint contents) is [docs/TRAIN.md](docs/TRAIN.md).
 
 ### 1. Data Preparation
 
-Training reads precomputed TRELLIS.2 latents and conditioning renders, listed in JSONL manifests with one asset per
+Training reads precomputed O-Voxel latents and conditioning renders, listed in JSONL manifests with one asset per
 line (`sha256`, `captions`, `ss_latent_64`, `shape_latent_512`, `pbr_latent_512`, `renders_dir`).
 
 > 📂 The [data toolkit](data_toolkit/README.md) turns a folder of meshes into latents, renders, quality scores,
@@ -252,7 +321,7 @@ To see where a step spends its time and what each optimisation buys on your hard
 
 ### Stage 1: Connector Warm-up
 
-The TRELLIS.2 flows stay frozen and only the connector is trained, once per flow (26k steps, LR 1e-4):
+The O-Voxel flows stay frozen and only the connector is trained, once per flow (26k steps, LR 1e-4):
 
 ```sh
 torchrun ... tools/train.py configs/train/s1_ss.yaml      # sparse structure
@@ -299,25 +368,16 @@ python tools/bench.py --manifest test200.jsonl --output out/text --mode text --u
 python tools/readout.py SS_CKPT --n 24 --out readout.json
 ```
 
-The scoring code behind the tables in the paper is not in this repository yet (see the roadmap).
+Scoring (Shape-GT, Texture-GT, HY3D-Bench and standardized E2E metrics) is in [benchmark/](benchmark/README.md);
+the inputs and reference assets of blip3d-test200 and blip3d-val200 are in
+[weikaih/BLIP-3D-data](https://huggingface.co/datasets/weikaih/BLIP-3D-data/tree/main/benchmark).
 
-
-## 🗂️ Repository Layout
-
+```sh
+bash benchmark/setup.sh
+bash benchmark/score_test200.sh --data BLIP-3D-data/benchmark/test200 --results runs/test200 \
+    --model blip3d=out/image:zup --gpus 0,1   # env/python options: benchmark/README.md
 ```
-blip3d/cond     Qwen3-VL + DINOv3 encoder, preprocessing, position / segment / view codes, connector, CFG assembly
-blip3d/models   TRELLIS.2 flows and decoders, Blip3DTower, the unified model, ROAD
-blip3d/losses   flow matching per tower, ROAD, the unified-model loss
-blip3d/data     manifests, latents, tasks (text / single image / multi image), mixture, voxel balance, collate
-blip3d/train    trainer (HF Trainer + DeepSpeed ZeRO-1), EMA, callbacks, configs, model builders
-blip3d/infer    sampler presets, cascade and unified samplers, export, Pipeline
-configs/        train/ · data/ · model/ · deepspeed/ · infer/ · paths.example.yaml
-tools/          train.py · infer.py · bench.py · readout.py · throughput.py
-data_toolkit/   meshes -> latents, renders, scores, captions, manifest; synthetic data
-docs/           TRAIN.md · EVAL.md · PERFORMANCE.md
-paper/          the paper
-assets/         figures used on this page
-```
+
 
 ## ⚖️ License
 
@@ -330,10 +390,11 @@ External encoder and teacher weights are obtained from their original providers.
 
 ```bibtex
 @article{huang2026blip3d,
-  title  = {BLIP-3D: Fully Open Recipe and Data for Unified Text-to-3D and Image-to-3D Generation},
-  author = {Huang, Weikai and Yan, An and Yang, Luyu and Zhang, Jieyu and Ma, Ziqi and Chen, Hongqiao and
-            Darlington, Jared and Chen, Bohao and Zheng, Chenhao and Zhang, Letian and Li, Sijun and
-            Gkioxari, Georgia and Ren, Zhongzheng and Savarese, Silvio and Krishna, Ranjay and Chen, Zeyuan and Xu, Ran},
-  year   = {2026}
+  title   = {BLIP-3D: Fully Open Recipe and Data for Unified Text-to-3D and Image-to-3D Generation},
+  author  = {Huang, Weikai and Yan, An and Yang, Luyu and Zhang, Jieyu and Ma, Ziqi and Chen, Hongqiao and
+             Darlington, Jared and Chen, Bohao and Zheng, Chenhao and Zhang, Letian and Li, Sijun and
+             Gkioxari, Georgia and Ren, Zhongzheng and Savarese, Silvio and Krishna, Ranjay and Chen, Zeyuan and Xu, Ran},
+  journal = {arXiv preprint arXiv:2612.04855},
+  year    = {2026}
 }
 ```

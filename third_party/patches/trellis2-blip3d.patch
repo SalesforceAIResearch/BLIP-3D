@@ -1,0 +1,1136 @@
+diff --git a/data_toolkit/blender_script/dump_mesh.py b/data_toolkit/blender_script/dump_mesh.py
+index eaa5d55..c086375 100755
+--- a/data_toolkit/blender_script/dump_mesh.py
++++ b/data_toolkit/blender_script/dump_mesh.py
+@@ -47,6 +47,30 @@ def init_scene() -> None:
+         bpy.data.images.remove(image, do_unlink=True)
+ 
+ 
++def relink_missing_textures(object_path: str) -> None:
++    """Relink texture images whose stored path doesn't exist on disk, by searching
++    the asset's repo directory tree for a file with the same BASENAME. Recovers
++    companion textures referenced by absolute author-machine paths that were
++    downloaded under their real repo path. Format-agnostic (covers binary fbx)."""
++    p = os.path.abspath(os.path.expanduser(object_path))
++    parts = p.split(os.sep)
++    root = os.path.dirname(p)
++    if "repos" in parts:
++        i = parts.index("repos")
++        if i + 3 <= len(parts):
++            root = os.sep.join(parts[: i + 3])
++    missing = any(
++        img.source == 'FILE' and img.packed_file is None and img.filepath
++        and not os.path.exists(bpy.path.abspath(img.filepath))
++        for img in bpy.data.images
++    )
++    if missing:
++        try:
++            bpy.ops.file.find_missing_files(find_all=True, directory=root)
++        except Exception as e:
++            print(f"relink_missing_textures: find_missing_files failed: {e}")
++
++
+ def load_object(object_path: str) -> None:
+     """Loads a model with a supported file extension into the scene.
+ 
+@@ -75,6 +99,7 @@ def load_object(object_path: str) -> None:
+         from io_scene_usdz.import_usdz import import_usdz
+ 
+         import_usdz(context, filepath=object_path, materials=True, animations=True)
++        relink_missing_textures(object_path)
+         return None
+ 
+     # load from existing import functions
+@@ -87,6 +112,9 @@ def load_object(object_path: str) -> None:
+         import_function(filepath=object_path, merge_vertices=True, import_shading='NORMALS', bone_heuristic='TEMPERANCE')
+     else:
+         import_function(filepath=object_path)
++
++    # Recover textures referenced by absolute/wrong paths (basename relink).
++    relink_missing_textures(object_path)
+         
+         
+ def delete_invisible_objects() -> None:
+diff --git a/data_toolkit/blender_script/dump_pbr.py b/data_toolkit/blender_script/dump_pbr.py
+index 302df2c..53bc385 100755
+--- a/data_toolkit/blender_script/dump_pbr.py
++++ b/data_toolkit/blender_script/dump_pbr.py
+@@ -48,6 +48,38 @@ def init_scene() -> None:
+         bpy.data.images.remove(image, do_unlink=True)
+ 
+ 
++def relink_missing_textures(object_path: str) -> None:
++    """Relink texture images whose stored path doesn't exist on disk, by searching
++    the asset's repo directory tree for a file with the same BASENAME.
++
++    Many meshes reference textures by an absolute author-machine path
++    (e.g. ``C:\\Users\\...\\wood.png``) that doesn't exist here, even though the
++    texture WAS committed to the repo (under a different path) and downloaded as a
++    companion. Blender's find_missing_files does a basename search over a directory
++    tree and relinks them — format-agnostic (covers binary fbx/blend too). Without
++    this, basename-recovered textures sit on disk but render as missing.
++    """
++    p = os.path.abspath(os.path.expanduser(object_path))
++    parts = p.split(os.sep)
++    # search root = the repo dir if under a repos/<org>/<repo> mirror, else the
++    # object's own directory (recursive search covers sibling texture folders).
++    root = os.path.dirname(p)
++    if "repos" in parts:
++        i = parts.index("repos")
++        if i + 3 <= len(parts):
++            root = os.sep.join(parts[: i + 3])
++    missing = any(
++        img.source == 'FILE' and img.packed_file is None and img.filepath
++        and not os.path.exists(bpy.path.abspath(img.filepath))
++        for img in bpy.data.images
++    )
++    if missing:
++        try:
++            bpy.ops.file.find_missing_files(find_all=True, directory=root)
++        except Exception as e:  # never let relink failure abort the load
++            print(f"relink_missing_textures: find_missing_files failed: {e}")
++
++
+ def load_object(object_path: str) -> None:
+     """Loads a model with a supported file extension into the scene.
+ 
+@@ -76,6 +108,7 @@ def load_object(object_path: str) -> None:
+         from io_scene_usdz.import_usdz import import_usdz
+ 
+         import_usdz(context, filepath=object_path, materials=True, animations=True)
++        relink_missing_textures(object_path)
+         return None
+ 
+     # load from existing import functions
+@@ -88,6 +121,9 @@ def load_object(object_path: str) -> None:
+         import_function(filepath=object_path, merge_vertices=True, import_shading='NORMALS', bone_heuristic='TEMPERANCE')
+     else:
+         import_function(filepath=object_path)
++
++    # Recover textures referenced by absolute/wrong paths (basename relink).
++    relink_missing_textures(object_path)
+         
+         
+ def delete_invisible_objects() -> None:
+diff --git a/data_toolkit/blender_script/render_cond.py b/data_toolkit/blender_script/render_cond.py
+index c3f87e2..084914d 100644
+--- a/data_toolkit/blender_script/render_cond.py
++++ b/data_toolkit/blender_script/render_cond.py
+@@ -10,15 +10,16 @@ import glob
+ """=============== BLENDER ==============="""
+ 
+ IMPORT_FUNCTIONS: Dict[str, Callable] = {
+-    "obj": bpy.ops.import_scene.obj,
++    # Blender 4.x removed import_scene.obj/import_mesh.* → use wm.*_import (matches dump_pbr).
++    "obj": bpy.ops.import_scene.obj if bpy.app.version[0] < 4 else bpy.ops.wm.obj_import,
+     "glb": bpy.ops.import_scene.gltf,
+     "gltf": bpy.ops.import_scene.gltf,
+     "usd": bpy.ops.import_scene.usd,
+     "fbx": bpy.ops.import_scene.fbx,
+-    "stl": bpy.ops.import_mesh.stl,
++    "stl": bpy.ops.import_mesh.stl if bpy.app.version[0] < 4 else bpy.ops.wm.stl_import,
+     "usda": bpy.ops.import_scene.usda,
+     "dae": bpy.ops.wm.collada_import,
+-    "ply": bpy.ops.import_mesh.ply,
++    "ply": bpy.ops.import_mesh.ply if bpy.app.version[0] < 4 else bpy.ops.wm.ply_import,
+     "abc": bpy.ops.wm.alembic_import,
+     "blend": bpy.ops.wm.append,
+ }
+@@ -36,14 +37,22 @@ EXT = {
+ 
+ def init_render(engine='CYCLES', resolution=512):
+     bpy.context.scene.render.engine = engine
++    # Cap CPU threads per Blender so many parallel workers don't each grab all
++    # cores (oversubscription). run_cpu_pipeline.sh sets this ≈ cores/workers.
++    _bthreads = int(os.environ.get('TRELLIS_BLENDER_THREADS', '0'))
++    if _bthreads > 0:
++        bpy.context.scene.render.threads_mode = 'FIXED'
++        bpy.context.scene.render.threads = _bthreads
+     bpy.context.scene.render.resolution_x = resolution
+     bpy.context.scene.render.resolution_y = resolution
+     bpy.context.scene.render.resolution_percentage = 100
+-    bpy.context.scene.render.image_settings.file_format = 'PNG'
+-    bpy.context.scene.render.image_settings.color_mode = 'RGBA'
++    bpy.context.scene.render.image_settings.file_format = 'WEBP'
++    bpy.context.scene.render.image_settings.color_mode = 'RGBA'  # WebP supports alpha
++    bpy.context.scene.render.image_settings.quality = 90
+     bpy.context.scene.render.film_transparent = True
+     
+-    bpy.context.scene.cycles.device = 'GPU'
++    _dev = os.environ.get('CYCLES_DEVICE', 'GPU')  # 'CPU' or 'GPU'
++    bpy.context.scene.cycles.device = _dev
+     bpy.context.scene.cycles.samples = 32
+     bpy.context.scene.cycles.filter_type = 'BOX'
+     bpy.context.scene.cycles.filter_width = 1
+@@ -53,9 +62,16 @@ def init_render(engine='CYCLES', resolution=512):
+     bpy.context.scene.cycles.transmission_bounces = 3
+     bpy.context.scene.cycles.use_denoising = True
+         
+-    bpy.context.preferences.addons['cycles'].preferences.get_devices()
+-    bpy.context.preferences.addons['cycles'].preferences.compute_device_type = 'CUDA'
+-    
++    if _dev == 'GPU':
++        prefs = bpy.context.preferences.addons['cycles'].preferences
++        prefs.compute_device_type = 'OPTIX'
++        prefs.get_devices()
++        for d in prefs.devices:
++            d.use = (d.type == 'OPTIX')
++        print('[BLENDER] GPU OPTIX devices:', [(d.name, d.type, d.use) for d in prefs.devices], flush=True)
++    else:
++        print('[BLENDER] CPU Cycles rendering (CYCLES_DEVICE=CPU)', flush=True)
++
+ 
+ def init_scene() -> None:
+     """Resets the scene to a clean state.
+@@ -180,6 +196,31 @@ def init_random_lighting(camera_dir: np.ndarray) -> None:
+     links.new(bg_node.outputs["Background"], output_node.inputs["Surface"])
+ 
+ 
++def relink_missing_textures(object_path: str) -> None:
++    """Relink texture images whose stored path doesn't exist on disk, by searching
++    the asset's repo directory tree for a file with the same BASENAME. Recovers
++    companion textures referenced by absolute author-machine paths
++    (e.g. ``C:\\Users\\...\\wood.png``) that were downloaded under their real repo
++    path. Format-agnostic (covers binary fbx/blend)."""
++    p = os.path.abspath(os.path.expanduser(object_path))
++    parts = p.split(os.sep)
++    root = os.path.dirname(p)
++    if "repos" in parts:
++        i = parts.index("repos")
++        if i + 3 <= len(parts):
++            root = os.sep.join(parts[: i + 3])
++    missing = any(
++        img.source == 'FILE' and img.packed_file is None and img.filepath
++        and not os.path.exists(bpy.path.abspath(img.filepath))
++        for img in bpy.data.images
++    )
++    if missing:
++        try:
++            bpy.ops.file.find_missing_files(find_all=True, directory=root)
++        except Exception as e:
++            print(f"relink_missing_textures: find_missing_files failed: {e}")
++
++
+ def load_object(object_path: str) -> None:
+     """Loads a model with a supported file extension into the scene.
+ 
+@@ -208,6 +249,7 @@ def load_object(object_path: str) -> None:
+         from io_scene_usdz.import_usdz import import_usdz
+ 
+         import_usdz(context, filepath=object_path, materials=True, animations=True)
++        relink_missing_textures(object_path)
+         return None
+ 
+     # load from existing import functions
+@@ -220,6 +262,9 @@ def load_object(object_path: str) -> None:
+         import_function(filepath=object_path, merge_vertices=True, import_shading='NORMALS')
+     else:
+         import_function(filepath=object_path)
++
++    # Recover textures referenced by absolute/wrong paths (basename relink).
++    relink_missing_textures(object_path)
+         
+ 
+ def delete_invisible_objects() -> None:
+@@ -404,15 +449,15 @@ def main(arg):
+         )
+         cam.data.lens = 16 / np.tan(view['fov'] / 2)
+         
+-        bpy.context.scene.render.filepath = os.path.join(arg.cond_output_folder, f'{i:03d}.png')
+-            
++        bpy.context.scene.render.filepath = os.path.join(arg.cond_output_folder, f'{i:03d}.webp')
++
+         # Render the scene
+         bpy.ops.render.render(write_still=True)
+         bpy.context.view_layer.update()
+-            
++
+         # Save camera parameters
+         metadata = {
+-            "file_path": f'{i:03d}.png',
++            "file_path": f'{i:03d}.webp',
+             "camera_angle_x": view['fov'],
+             "transform_matrix": get_transform_matrix(cam)
+         }
+diff --git a/data_toolkit/build_texverse_metadata.py b/data_toolkit/build_texverse_metadata.py
+new file mode 100644
+index 0000000..366d548
+--- /dev/null
++++ b/data_toolkit/build_texverse_metadata.py
+@@ -0,0 +1,102 @@
++"""
++Build metadata.csv for TexVerse dataset from metadata.json.
++
++Output format matches ABO metadata.csv:
++    sha256, file_identifier, local_path
++
++Usage:
++    python data_toolkit/build_texverse_metadata.py \
++        --metadata_json /path/to/TexVerse/metadata.json \
++        --data_root /path/to/TexVerse \
++        --output /path/to/TexVerse/metadata.csv \
++        --max_workers 32
++"""
++
++import os
++import json
++import argparse
++import hashlib
++from concurrent.futures import ProcessPoolExecutor, as_completed
++from tqdm import tqdm
++import pandas as pd
++
++
++def get_file_hash(file: str) -> str:
++    sha256 = hashlib.sha256()
++    with open(file, "rb") as f:
++        for byte_block in iter(lambda: f.read(4096), b""):
++            sha256.update(byte_block)
++    return sha256.hexdigest()
++
++
++def process_one(uid, glb_paths, data_root):
++    """Find the first existing GLB file for this uid and compute its sha256."""
++    for rel_path in glb_paths:
++        full_path = os.path.join(data_root, rel_path)
++        if os.path.exists(full_path):
++            sha256 = get_file_hash(full_path)
++            return {
++                'sha256': sha256,
++                'file_identifier': uid,
++                'local_path': rel_path,
++            }
++    return None
++
++
++def main():
++    parser = argparse.ArgumentParser(description='Build metadata.csv for TexVerse')
++    parser.add_argument('--metadata_json', type=str, required=True,
++                        help='Path to TexVerse metadata.json')
++    parser.add_argument('--data_root', type=str, required=True,
++                        help='Root directory of TexVerse dataset (where glbs/ is)')
++    parser.add_argument('--output', type=str, required=True,
++                        help='Output path for metadata.csv')
++    parser.add_argument('--max_workers', type=int, default=16,
++                        help='Number of parallel workers')
++    args = parser.parse_args()
++
++    with open(args.metadata_json, 'r') as f:
++        metadata = json.load(f)
++
++    print(f'Total entries in metadata.json: {len(metadata)}')
++
++    # Load existing metadata.csv and skip already processed entries
++    existing_uids = set()
++    existing_records = []
++    if os.path.exists(args.output):
++        existing_df = pd.read_csv(args.output)
++        existing_uids = set(existing_df['file_identifier'].values)
++        existing_records = existing_df.to_dict('records')
++        print(f'Found existing metadata.csv with {len(existing_uids)} entries, skipping them')
++
++    # Filter out already processed uids
++    to_process = {uid: info for uid, info in metadata.items() if uid not in existing_uids}
++    print(f'New entries to process: {len(to_process)}')
++
++    if len(to_process) == 0:
++        print('Nothing to do, all entries already exist.')
++        return
++
++    new_records = []
++    with ProcessPoolExecutor(max_workers=args.max_workers) as executor:
++        futures = {
++            executor.submit(process_one, uid, info['glb_paths'], args.data_root): uid
++            for uid, info in to_process.items()
++        }
++        for future in tqdm(as_completed(futures), total=len(futures), desc='Building metadata'):
++            try:
++                result = future.result()
++                if result is not None:
++                    new_records.append(result)
++            except Exception as e:
++                uid = futures[future]
++                print(f'Error processing {uid}: {e}')
++
++    all_records = existing_records + new_records
++    df = pd.DataFrame.from_records(all_records, columns=['sha256', 'file_identifier', 'local_path'])
++    df.to_csv(args.output, index=False)
++    print(f'Added {len(new_records)} new entries, total {len(df)} entries in {args.output}')
++
++
++if __name__ == '__main__':
++    main()
+diff --git a/data_toolkit/download.py b/data_toolkit/download.py
+index 32acd69..5697681 100755
+--- a/data_toolkit/download.py
++++ b/data_toolkit/download.py
+@@ -60,5 +60,5 @@ if __name__ == '__main__':
+     print(f'Processing {len(metadata)} objects...')
+ 
+     # process objects
+-    downloaded = dataset_utils.download(metadata, **opt)
++    downloaded = dataset_utils.download(metadata, output_dir=opt.download_root, **opt)
+     downloaded.to_csv(os.path.join(opt.download_root, 'raw', 'new_records', f'part_{opt.rank}.csv'), index=False)
+diff --git a/data_toolkit/dual_grid.py b/data_toolkit/dual_grid.py
+index f9a3621..8e5b009 100755
+--- a/data_toolkit/dual_grid.py
++++ b/data_toolkit/dual_grid.py
+@@ -155,7 +155,12 @@ if __name__ == '__main__':
+ 
+     # process objects
+     func = partial(_dual_grid_mesh, root=opt.dual_grid_root, mesh_dump_root=opt.mesh_dump_root)
+-    dual_grids = dataset_utils.foreach_instance(metadata, None, func, max_workers=opt.max_workers, no_file=True, desc='Dual griding')
++    # Use a hard per-asset timeout that KILLS hung workers: o_voxel can hang
++    # indefinitely on degenerate meshes at high resolution (esp. 1024^3), which
++    # would otherwise freeze the whole shard. Pathological assets are skipped.
++    from utils import foreach_instance_timeout
++    _dg_timeout = int(os.environ.get('TRELLIS_DUAL_GRID_TIMEOUT', '300'))
++    dual_grids = foreach_instance_timeout(metadata, func, max_workers=opt.max_workers, desc='Dual griding', timeout=_dg_timeout)
+     if 'error' in dual_grids.columns:
+         errors = dual_grids[dual_grids[f'error'].notna()]
+         with open('errors.txt', 'w') as f:
+diff --git a/data_toolkit/render_cond.py b/data_toolkit/render_cond.py
+index d8a0dc2..6c1d212 100644
+--- a/data_toolkit/render_cond.py
++++ b/data_toolkit/render_cond.py
+@@ -14,16 +14,17 @@ import numpy as np
+ from utils import sphere_hammersley_sequence
+ 
+ 
+-BLENDER_LINK = 'https://download.blender.org/release/Blender3.0/blender-3.0.1-linux-x64.tar.xz'
++BLENDER_LINK = 'https://ftp.halifax.rwth-aachen.de/blender/release/Blender4.5/blender-4.5.1-linux-x64.tar.xz'
+ BLENDER_INSTALLATION_PATH = '/tmp'
+-BLENDER_PATH = f'{BLENDER_INSTALLATION_PATH}/blender-3.0.1-linux-x64/blender'
++BLENDER_PATH = f'{BLENDER_INSTALLATION_PATH}/blender-4.5.1-linux-x64/blender'
+ 
+ def _install_blender():
+     if not os.path.exists(BLENDER_PATH):
+         os.system('sudo apt-get update')
+         os.system('sudo apt-get install -y libxrender1 libxi6 libxkbcommon-x11-0 libsm6 libxfixes3 libgl1')
+         os.system(f'wget {BLENDER_LINK} -P {BLENDER_INSTALLATION_PATH}')
+-        os.system(f'tar -xvf {BLENDER_INSTALLATION_PATH}/blender-3.0.1-linux-x64.tar.xz -C {BLENDER_INSTALLATION_PATH}')
++        # upstream typo: downloaded 4.5.1 but extracted 3.0.1 → install always failed.
++        os.system(f'tar -xf {BLENDER_INSTALLATION_PATH}/blender-4.5.1-linux-x64.tar.xz -C {BLENDER_INSTALLATION_PATH}')
+ 
+ 
+ def _render_cond(file_path, metadatum, root, num_cond_views):
+@@ -46,12 +47,18 @@ def _render_cond(file_path, metadatum, root, num_cond_views):
+     fov = [2 * np.arcsin(np.sqrt(3) / 2 / r) for r in radius]
+     cond_views = [{'yaw': y, 'pitch': p, 'radius': r, 'fov': f} for y, p, r, f in zip(yaws, pitchs, radius, fov)]
+     
++    # Cap blender/CYCLES threads per render so (max_workers x threads) ~= cores.
++    # Without this, every concurrent blender auto-grabs ALL host cores -> with N
++    # concurrent renders the box thrashes (load ~= N*cores). BLENDER_THREADS=0 -> auto.
++    _bt = int(os.environ.get('BLENDER_THREADS', '0'))
+     args = [
+-        BLENDER_PATH, '-b', '-P', os.path.join(os.path.dirname(__file__), 'blender_script', 'render_cond.py'),
++        BLENDER_PATH, '-b',
++        *(['-t', str(_bt)] if _bt > 0 else []),
++        '-P', os.path.join(os.path.dirname(__file__), 'blender_script', 'render_cond.py'),
+         '--',
+         '--object', os.path.expanduser(file_path),
+         '--cond_views', json.dumps(cond_views),
+-        '--cond_resolution', '1024',
++        '--cond_resolution', os.environ.get('COND_RESOLUTION', '1024'),
+         '--cond_output_folder', os.path.join(root, 'renders_cond', sha256),
+         '--engine', 'CYCLES',
+     ]
+diff --git a/data_toolkit/utils.py b/data_toolkit/utils.py
+index 4ee3f3e..5ea460b 100755
+--- a/data_toolkit/utils.py
++++ b/data_toolkit/utils.py
+@@ -4,6 +4,65 @@ import numpy as np
+ import cv2
+ 
+ 
++def _gfi_worker(args):
++    """Top-level (picklable) worker for foreach_instance_timeout.
++    For no-file stages (dual_grid / voxelize_pbr) the per-subset _process_instance
++    just calls func(None, metadatum); we replicate that here so we don't depend on
++    each dataset module's _process_instance."""
++    func, metadatum = args
++    try:
++        return func(None, metadatum)
++    except Exception as e:
++        return {'sha256': metadatum.get('sha256', '?'), 'error': f'{type(e).__name__}: {e}'}
++
++
++def foreach_instance_timeout(metadata, func, max_workers=None, desc='Processing objects', timeout=300):
++    """Robust per-asset processing with a HARD per-asset timeout that KILLS hung workers.
++
++    The stock foreach_instance uses ProcessPoolExecutor + as_completed with no enforced
++    timeout, so a single asset that hangs a C call (e.g. o_voxel mesh_to_flexible_dual_grid
++    at 1024^3 on a degenerate mesh) blocks a worker forever; once all workers are stuck the
++    whole shard freezes. pebble.ProcessPool terminates and respawns the worker on timeout,
++    so a pathological asset is skipped (recorded as an error) instead of stalling the shard.
++
++    Only for stages where output_dir is None (worker = func(None, metadatum)).
++    """
++    import os
++    import pandas as pd
++    from pebble import ProcessPool
++    from concurrent.futures import TimeoutError as _TO
++    from tqdm import tqdm
++
++    records = []
++    metadata = metadata.to_dict('records')
++    max_workers = max_workers or os.cpu_count()
++    timeout_count = 0
++
++    with ProcessPool(max_workers=max_workers) as pool:
++        futs = []
++        for m in metadata:
++            f = pool.schedule(_gfi_worker, args=((func, m),), timeout=timeout)
++            futs.append((f, m.get('sha256', '?')))
++        pbar = tqdm(total=len(futs), desc=desc)
++        for f, sha in futs:
++            try:
++                r = f.result()
++                if r is not None:
++                    records.append(r)
++            except _TO:
++                timeout_count += 1
++                records.append({'sha256': sha, 'error': f'Timeout (>{timeout}s)'})
++            except Exception as e:
++                records.append({'sha256': sha, 'error': f'{type(e).__name__}: {e}'})
++            pbar.update(1)
++            pbar.set_postfix(timeout=timeout_count, refresh=False)
++        pbar.close()
++
++    if timeout_count:
++        print(f"[foreach_instance_timeout] {timeout_count} assets timed out (>{timeout}s) and were skipped")
++    return pd.DataFrame.from_records(records)
++
++
+ def get_file_hash(file: str) -> str:
+     sha256 = hashlib.sha256()
+     # Read the file from the path
+diff --git a/data_toolkit/voxelize_pbr.py b/data_toolkit/voxelize_pbr.py
+index 23b75e2..133b74b 100755
+--- a/data_toolkit/voxelize_pbr.py
++++ b/data_toolkit/voxelize_pbr.py
+@@ -10,6 +10,52 @@ import torch
+ from easydict import EasyDict as edict
+ from functools import partial
+ import o_voxel
++import io
++from PIL import Image
++
++# ---- base-colour colour-space fix (2026-10-04) -------------------------------------------------------------------
++# The toolkit used to mix colour spaces: dump_pbr.py reads Blender's `Base Color` input, which Blender stores in
++# scene-LINEAR space, and o_voxel's blender_dump_to_volumetric_attr writes that factor into the GT unchanged, while
++# baseColorTexture pixels are sRGB bytes used unchanged. Blender renders the factor through the sRGB transform, so for
++# every surface coloured by a factor the condition render is brighter / less saturated than the GT (linear 0.5 renders
++# as 0.735 but is stored as 0.5). Fix, applied to the dump before o_voxel sees it:
++#   factor-only material       -> factor = linear_to_srgb(factor)
++#   texture x non-unit factor  -> tint baked into the texture in linear space: tex' = srgb(lin(tex) * factor), factor=1
++#   the appended default 0.8 grey (Blender's default, also linear) goes through the same conversion.
++# On by default; PBR_SRGB_FIX=0 restores the official behaviour. Outputs from the two settings must never share a
++# pbr_voxels_* root (the skip-if-exists check below would mix them).
++SRGB_FIX = os.environ.get("PBR_SRGB_FIX", "1") != "0"
++
++
++def _lin2srgb(x):
++    x = np.clip(np.asarray(x, dtype=np.float64), 0.0, 1.0)
++    return np.where(x <= 0.0031308, 12.92 * x, 1.055 * np.power(x, 1 / 2.4) - 0.055)
++
++
++def _srgb2lin(x):
++    x = np.clip(np.asarray(x, dtype=np.float64), 0.0, 1.0)
++    return np.where(x <= 0.04045, x / 12.92, np.power((x + 0.055) / 1.055, 2.4))
++
++
++def fix_base_color_space(dump):
++    """In place: express every material's base colour in sRGB, the space textures and the condition renders use."""
++    for mat in dump['materials']:
++        f = [float(v) for v in mat['baseColorFactor']]
++        rgb = np.asarray(f[:3])
++        tex = mat.get('baseColorTexture')
++        if tex is None:
++            mat['baseColorFactor'] = [float(v) for v in _lin2srgb(rgb)] + f[3:]
++        elif not np.allclose(rgb, 1.0, atol=1e-4):
++            im = Image.open(io.BytesIO(tex['image']))
++            mode = im.mode
++            a = np.asarray(im.convert('RGBA'), dtype=np.float64) / 255.0
++            a[..., :3] = _lin2srgb(_srgb2lin(a[..., :3]) * rgb)
++            out = Image.fromarray(np.round(a * 255).astype(np.uint8), 'RGBA')
++            out = out.convert(mode) if mode in ('RGB', 'RGBA', 'L', 'LA') else out.convert('RGB')
++            buf = io.BytesIO(); out.save(buf, format='PNG')
++            tex['image'] = buf.getvalue()
++            mat['baseColorFactor'] = [1.0, 1.0, 1.0] + f[3:]
++    return dump
+ 
+ 
+ def _pbr_voxelize(file, metadatum, pbr_dump_root, root):
+@@ -53,6 +99,8 @@ def _pbr_voxelize(file, metadatum, pbr_dump_root, root):
+                         "metallicTexture": None,
+                         "roughnessTexture": None,
+                     })      # append default material
++                    if SRGB_FIX:
++                        fix_base_color_space(dump)
+                     dump['objects'] = [
+                         obj for obj in dump['objects']
+                         if obj['vertices'].size != 0 and obj['faces'].size != 0
+@@ -117,14 +165,29 @@ if __name__ == '__main__':
+     metadata = pd.read_csv(os.path.join(opt.root, 'metadata.csv')).set_index('sha256')
+     if os.path.exists(os.path.join(opt.root, 'aesthetic_scores', 'metadata.csv')):
+         metadata = metadata.combine_first(pd.read_csv(os.path.join(opt.root, 'aesthetic_scores','metadata.csv')).set_index('sha256'))
+-    if os.path.exists(os.path.join(opt.pbr_dump_root, 'pbr_dumps', 'metadata.csv')):
+-        metadata = metadata.combine_first(pd.read_csv(os.path.join(opt.pbr_dump_root, 'pbr_dumps', 'metadata.csv')).set_index('sha256'))
++    _pbr_meta = os.path.join(opt.pbr_dump_root, 'pbr_dumps', 'metadata.csv')
++    if os.path.exists(_pbr_meta) and os.path.getsize(_pbr_meta) > 0:
++        try:
++            metadata = metadata.combine_first(pd.read_csv(_pbr_meta).set_index('sha256'))
++        except Exception as e:
++            # disk-full can truncate this CSV to 0/garbage; don't crash — pbr_dumped
++            # is re-derived from the actual .pickle files below.
++            print(f'[warn] could not read {_pbr_meta} ({e}); will derive pbr_dumped from files')
+     for res in opt.resolution:
+         if os.path.exists(os.path.join(opt.pbr_voxel_root, f'pbr_voxels_{res}', 'metadata.csv')):
+             pbr_voxel_metadata = pd.read_csv(os.path.join(opt.pbr_voxel_root, f'pbr_voxels_{res}','metadata.csv')).set_index('sha256')
+             pbr_voxel_metadata = pbr_voxel_metadata.rename(columns={'pbr_voxelized': f'pbr_voxelized_{res}', 'num_pbr_voxels': f'num_pbr_voxels_{res}'})
+             metadata = metadata.combine_first(pbr_voxel_metadata)
+     metadata = metadata.reset_index()
++    # Robust to a truncated/missing pbr_dumps/metadata.csv (disk-full can 0-byte it):
++    # if pbr_dumped is absent/all-NaN, derive it from the actual dumped .pickle files
++    # so voxelize still finds the assets to process instead of crashing/producing nothing.
++    if 'pbr_dumped' not in metadata.columns or metadata['pbr_dumped'].isna().all():
++        import glob
++        _dumped = {os.path.basename(p)[:-len('.pickle')]
++                   for p in glob.glob(os.path.join(opt.pbr_dump_root, 'pbr_dumps', '*.pickle'))}
++        print(f'[recover] pbr_dumps/metadata.csv missing/empty — derived pbr_dumped from {len(_dumped)} .pickle files')
++        metadata['pbr_dumped'] = metadata['sha256'].isin(_dumped)
+     if opt.instances is None:
+         if opt.filter_low_aesthetic_score is not None:
+             metadata = metadata[metadata['aesthetic_score'] >= opt.filter_low_aesthetic_score]
+@@ -153,7 +216,10 @@ if __name__ == '__main__':
+ 
+     # process objects
+     func = partial(_pbr_voxelize, pbr_dump_root=opt.pbr_dump_root, root=opt.pbr_voxel_root)
+-    pbr_voxelized = dataset_utils.foreach_instance(metadata, None, func, max_workers=opt.max_workers, no_file=True, desc='Voxelizing')
++    # Hard per-asset timeout that kills hung workers (same o_voxel hang risk as dual_grid).
++    from utils import foreach_instance_timeout
++    _vx_timeout = int(os.environ.get('TRELLIS_VOXELIZE_TIMEOUT', '300'))
++    pbr_voxelized = foreach_instance_timeout(metadata, func, max_workers=opt.max_workers, desc='Voxelizing', timeout=_vx_timeout)
+     if 'error' in pbr_voxelized.columns:
+         errors = pbr_voxelized[pbr_voxelized['error'].notna()]
+         with open('errors.txt', 'w') as f:
+diff --git a/o-voxel/o_voxel/postprocess.py b/o-voxel/o_voxel/postprocess.py
+index 1ce8227..6ffd768 100644
+--- a/o-voxel/o_voxel/postprocess.py
++++ b/o-voxel/o_voxel/postprocess.py
+@@ -282,8 +282,10 @@ def to_glb(
+     metallic = np.clip(attrs[..., attr_layout['metallic']].cpu().numpy() * 255, 0, 255).astype(np.uint8)
+     roughness = np.clip(attrs[..., attr_layout['roughness']].cpu().numpy() * 255, 0, 255).astype(np.uint8)
+     alpha = np.clip(attrs[..., attr_layout['alpha']].cpu().numpy() * 255, 0, 255).astype(np.uint8)
+-    alpha_mode = 'OPAQUE'
+-    
++    # Upstream hard-codes OPAQUE, so viewers ignore the predicted alpha and glass exports solid.
++    # Blend whenever a non-trivial share of the covered texels is translucent.
++    alpha_mode = 'BLEND' if (alpha[mask] < 230).mean() > 0.005 else 'OPAQUE'
++
+     # Inpainting: fill gaps (dilation) to prevent black seams at UV boundaries
+     mask_inv = (~mask).astype(np.uint8)
+     base_color = cv2.inpaint(base_color, mask_inv, 3, cv2.INPAINT_TELEA)
+diff --git a/o-voxel/setup.py b/o-voxel/setup.py
+index 91cb5ce..a4596ec 100644
+--- a/o-voxel/setup.py
++++ b/o-voxel/setup.py
+@@ -57,7 +57,15 @@ setup(
+             ],
+             extra_compile_args={
+                 "cxx": ["-O3", "-std=c++17"],
+-                "nvcc": ["-O3","-std=c++17"] + cc_flag,
++                "nvcc": ["-O3","-std=c++17",
++                         # Explicit gencode: sm_80 PTX-only (forces driver JIT — avoids
++                         # the broken nvcc-emitted sm_80 SASS); sm_86/89/90 native SASS.
++                         "-gencode=arch=compute_80,code=compute_80",
++                         "-gencode=arch=compute_86,code=sm_86",
++                         "-gencode=arch=compute_89,code=sm_89",
++                         "-gencode=arch=compute_90,code=sm_90",
++                         "-gencode=arch=compute_90,code=compute_90",
++                         ] + cc_flag,
+             }
+         )
+     ],
+diff --git a/trellis2/models/sparse_structure_flow.py b/trellis2/models/sparse_structure_flow.py
+index 6c97665..baedf75 100644
+--- a/trellis2/models/sparse_structure_flow.py
++++ b/trellis2/models/sparse_structure_flow.py
+@@ -221,7 +221,13 @@ class SparseStructureFlowModel(nn.Module):
+             nn.init.constant_(self.out_layer.weight, 0)
+             nn.init.constant_(self.out_layer.bias, 0)
+ 
+-    def forward(self, x: torch.Tensor, t: torch.Tensor, cond: torch.Tensor) -> torch.Tensor:
++    def forward(
++        self,
++        x: torch.Tensor,
++        t: torch.Tensor,
++        cond: torch.Tensor,
++        cond_mask: Optional[torch.Tensor] = None,  # trellis2_blip3o: cross-attn KV mask
++    ) -> torch.Tensor:
+         assert [*x.shape] == [x.shape[0], self.in_channels, *[self.resolution] * 3], \
+                 f"Input shape mismatch, got {x.shape}, expected {[x.shape[0], self.in_channels, *[self.resolution] * 3]}"
+ 
+@@ -237,7 +243,7 @@ class SparseStructureFlowModel(nn.Module):
+         h = manual_cast(h, self.dtype)
+         cond = manual_cast(cond, self.dtype)
+         for block in self.blocks:
+-            h = block(h, t_emb, cond, self.rope_phases)
++            h = block(h, t_emb, cond, self.rope_phases, cond_mask=cond_mask)
+         h = manual_cast(h, x.dtype)
+         h = F.layer_norm(h, h.shape[-1:])
+         h = self.out_layer(h)
+diff --git a/trellis2/modules/attention/full_attn.py b/trellis2/modules/attention/full_attn.py
+index e2f9b2a..17de6ea 100644
+--- a/trellis2/modules/attention/full_attn.py
++++ b/trellis2/modules/attention/full_attn.py
+@@ -60,7 +60,17 @@ def scaled_dot_product_attention(q: torch.Tensor, k: torch.Tensor, v: torch.Tens
+     """
+     ...
+ 
+-def scaled_dot_product_attention(*args, **kwargs):
++def scaled_dot_product_attention(*args, attn_mask=None, **kwargs):
++    """
++    trellis2_blip3o patch: added `attn_mask` kwarg (default None, backward-compat).
++
++    When `attn_mask` is provided (e.g. for variable-length cross-attn cond), we
++    force the sdpa backend because flash_attn / flash_attn_3 / xformers in this
++    file don't support arbitrary additive masks here. With attn_mask=None the
++    code path is identical to upstream — no behavior change for existing callers.
++
++    attn_mask shape: bool (B, 1, 1, L_kv) or (B, 1, L_q, L_kv). True = attend.
++    """
+     arg_names_dict = {
+         1: ['qkv'],
+         2: ['q', 'kv'],
+@@ -94,7 +104,11 @@ def scaled_dot_product_attention(*args, **kwargs):
+         assert len(v.shape) == 4, f"Invalid shape for v, got {v.shape}, expected [N, L, H, Co]"
+         device = q.device    
+ 
+-    if config.BACKEND == 'xformers':
++    # trellis2_blip3o patch: when attn_mask is given, force sdpa (only backend
++    # in this file that takes arbitrary masks). attn_mask=None keeps upstream path.
++    backend = 'sdpa' if attn_mask is not None else config.BACKEND
++
++    if backend == 'xformers':
+         if 'xops' not in globals():
+             import xformers.ops as xops
+         if num_all_args == 1:
+@@ -102,7 +116,7 @@ def scaled_dot_product_attention(*args, **kwargs):
+         elif num_all_args == 2:
+             k, v = kv.unbind(dim=2)
+         out = xops.memory_efficient_attention(q, k, v)
+-    elif config.BACKEND == 'flash_attn':
++    elif backend == 'flash_attn':
+         if 'flash_attn' not in globals():
+             import flash_attn
+         if num_all_args == 1:
+@@ -111,7 +125,7 @@ def scaled_dot_product_attention(*args, **kwargs):
+             out = flash_attn.flash_attn_kvpacked_func(q, kv)
+         elif num_all_args == 3:
+             out = flash_attn.flash_attn_func(q, k, v)
+-    elif config.BACKEND == 'flash_attn_3':
++    elif backend == 'flash_attn_3':
+         if 'flash_attn_3' not in globals():
+             import flash_attn_interface as flash_attn_3
+             if num_all_args == 1:
+@@ -121,7 +135,7 @@ def scaled_dot_product_attention(*args, **kwargs):
+                 out = flash_attn_3.flash_attn_func(q, k, v)
+             elif num_all_args == 3:
+                 out = flash_attn_3.flash_attn_func(q, k, v)
+-    elif config.BACKEND == 'sdpa':
++    elif backend == 'sdpa':
+         if 'sdpa' not in globals():
+             from torch.nn.functional import scaled_dot_product_attention as sdpa
+         if num_all_args == 1:
+@@ -131,15 +145,15 @@ def scaled_dot_product_attention(*args, **kwargs):
+         q = q.permute(0, 2, 1, 3)   # [N, H, L, C]
+         k = k.permute(0, 2, 1, 3)   # [N, H, L, C]
+         v = v.permute(0, 2, 1, 3)   # [N, H, L, C]
+-        out = sdpa(q, k, v)         # [N, H, L, C]
++        out = sdpa(q, k, v, attn_mask=attn_mask)  # trellis2_blip3o: forward mask
+         out = out.permute(0, 2, 1, 3)   # [N, L, H, C]
+-    elif config.BACKEND == 'naive':
++    elif backend == 'naive':
+         if num_all_args == 1:
+             q, k, v = qkv.unbind(dim=2)
+         elif num_all_args == 2:
+             k, v = kv.unbind(dim=2)
+         out = _naive_sdpa(q, k, v)
+     else:
+-        raise ValueError(f"Unknown attention module: {config.BACKEND}")
++        raise ValueError(f"Unknown attention module: {backend}")
+     
+     return out
+diff --git a/trellis2/modules/attention/modules.py b/trellis2/modules/attention/modules.py
+index 492784c..358c796 100644
+--- a/trellis2/modules/attention/modules.py
++++ b/trellis2/modules/attention/modules.py
+@@ -63,12 +63,18 @@ class MultiHeadAttention(nn.Module):
+             
+         self.to_out = nn.Linear(channels, channels)
+     
+-    def forward(self, x: torch.Tensor, context: Optional[torch.Tensor] = None, phases: Optional[torch.Tensor] = None) -> torch.Tensor:
++    def forward(
++        self,
++        x: torch.Tensor,
++        context: Optional[torch.Tensor] = None,
++        phases: Optional[torch.Tensor] = None,
++        attn_mask: Optional[torch.Tensor] = None,  # trellis2_blip3o: cross-attn key padding mask
++    ) -> torch.Tensor:
+         B, L, C = x.shape
+         if self._type == "self":
+             qkv = self.to_qkv(x)
+             qkv = qkv.reshape(B, L, 3, self.num_heads, -1)
+-            
++
+             if self.attn_mode == "full":
+                 if self.qk_rms_norm or self.use_rope:
+                     q, k, v = qkv.unbind(dim=2)
+@@ -85,6 +91,8 @@ class MultiHeadAttention(nn.Module):
+             elif self.attn_mode == "windowed":
+                 raise NotImplementedError("Windowed attention is not yet implemented")
+         else:
++            # Cross-attention. attn_mask (trellis2_blip3o) lets us mask out
++            # padded cond tokens when feeding variable-length VLM hidden as cond.
+             Lkv = context.shape[1]
+             q = self.to_q(x)
+             kv = self.to_kv(context)
+@@ -94,9 +102,10 @@ class MultiHeadAttention(nn.Module):
+                 q = self.q_rms_norm(q)
+                 k, v = kv.unbind(dim=2)
+                 k = self.k_rms_norm(k)
+-                h = scaled_dot_product_attention(q, k, v)
++                h = scaled_dot_product_attention(q, k, v, attn_mask=attn_mask)
+             else:
+-                h = scaled_dot_product_attention(q, kv)
++                k, v = kv.unbind(dim=2)
++                h = scaled_dot_product_attention(q, k, v, attn_mask=attn_mask)
+         h = h.reshape(B, L, -1)
+         h = self.to_out(h)
+         return h
+diff --git a/trellis2/modules/sparse/basic.py b/trellis2/modules/sparse/basic.py
+index 880973b..1fb808b 100644
+--- a/trellis2/modules/sparse/basic.py
++++ b/trellis2/modules/sparse/basic.py
+@@ -716,11 +716,31 @@ class SparseTensor(VarLenTensor):
+     
+     def __elemwise__(self, other: Union[torch.Tensor, VarLenTensor], op: callable) -> 'SparseTensor':
+         if isinstance(other, torch.Tensor):
++            _orig_other_shape = tuple(other.shape)
+             try:
+                 other = torch.broadcast_to(other, self.shape)
+-                other = other[self.batch_boardcast_map]
+-            except:
+-                pass
++            except Exception as _e:
++                # DEBUG: surface why the silent fallback path is wrong for BS>1 cascade.
++                import os
++                if os.environ.get("TR2_SPARSE_DEBUG", ""):
++                    print(f"[SparseTensor.__elemwise__] broadcast FAILED: "
++                          f"other.shape={_orig_other_shape} self.shape={tuple(self.shape)} "
++                          f"feats.shape={tuple(self.feats.shape)} op={op.__name__} err={_e!r}",
++                          flush=True)
++            else:
++                # per-element -> per-token broadcast. batch_boardcast_map is
++                # repeat_interleave(arange(K), seqlen), so this is bit-identical to
++                # `other[self.batch_boardcast_map]` in the forward, but its backward is an
++                # fp32 segment-sum instead of the bf16 atomic scatter-add (indexing_backward)
++                # that is the #1 cost of the step (~608ms/step / 180 modulation broadcasts).
++                # See BLIP3o/scripts/verify_modulation_fp32.py (fwd Δ=0, grad ~40-60x more
++                # accurate vs fp64 truth, op 8-18x faster).
++                try:
++                    other = torch.repeat_interleave(
++                        other.float(), self.seqlen, dim=0
++                    ).to(self.feats.dtype)
++                except Exception:
++                    other = other[self.batch_boardcast_map]
+         if isinstance(other, VarLenTensor):
+             other = other.feats
+         new_feats = op(self.feats, other)
+diff --git a/trellis2/modules/sparse/fused_modulate.py b/trellis2/modules/sparse/fused_modulate.py
+new file mode 100644
+index 0000000..a7c1d2d
+--- /dev/null
++++ b/trellis2/modules/sparse/fused_modulate.py
+@@ -0,0 +1,154 @@
++"""Fused (LayerNorm affine=False + adaLN modulate) for varlen SLAT — LOSSLESS:
++  out[i] = LN_fp32(x[i]) * (1 + scale[elem(i)]) + shift[elem(i)]
++Fuses norm reduce + fp32 round-trip + scale/shift broadcast + modulate into ONE fwd kernel; backward
++is per-row LN backward (fp32) + per-element fp32 segment-sum (row-tiled partials -> combine, stays
++occupied for small batch K). Verified vs fp64 truth (>= eager accuracy) and 1.4-3.3x faster on the op.
++See BLIP3o/scripts/normmod_triton.py. Disable with env FUSED_MODULATE=0.
++"""
++import os, math
++import torch
++try:
++    import triton
++    import triton.language as tl
++    _HAVE = True
++except Exception:
++    _HAVE = False
++
++ENABLED = os.environ.get("FUSED_MODULATE", "1") == "1" and _HAVE
++_BC = 256
++_TILE = 512
++
++if _HAVE:
++    @triton.jit
++    def _fwd(X,S,SH,EID,O,MU,RS,C,eps,BLK:tl.constexpr):
++        r=tl.program_id(0); cols=tl.arange(0,BLK); m=cols<C
++        x=tl.load(X+r*C+cols,mask=m,other=0.).to(tl.float32)
++        mu=tl.sum(x,axis=0)/C; xc=tl.where(m,x-mu,0.); var=tl.sum(xc*xc,axis=0)/C
++        rs=1.0/tl.sqrt(var+eps); n=xc*rs
++        k=tl.load(EID+r); s=tl.load(S+k*C+cols,mask=m,other=0.).to(tl.float32); sh=tl.load(SH+k*C+cols,mask=m,other=0.).to(tl.float32)
++        tl.store(O+r*C+cols,(n*(1.0+s)+sh).to(tl.bfloat16),mask=m); tl.store(MU+r,mu); tl.store(RS+r,rs)
++
++    @triton.jit
++    def _bwd_dx(G,X,S,EID,MU,RS,DX,C,BLK:tl.constexpr):
++        r=tl.program_id(0); cols=tl.arange(0,BLK); m=cols<C
++        g=tl.load(G+r*C+cols,mask=m,other=0.).to(tl.float32); x=tl.load(X+r*C+cols,mask=m,other=0.).to(tl.float32)
++        mu=tl.load(MU+r); rs=tl.load(RS+r); n=tl.where(m,(x-mu)*rs,0.)
++        k=tl.load(EID+r); s=tl.load(S+k*C+cols,mask=m,other=0.).to(tl.float32)
++        dn=tl.where(m,g*(1.0+s),0.); c1=tl.sum(dn,axis=0)/C; c2=tl.sum(dn*n,axis=0)/C
++        tl.store(DX+r*C+cols,(rs*(dn-c1-n*c2)).to(tl.bfloat16),mask=m)
++
++    @triton.jit
++    def _bwd_part(G,X,MU,RS,CUM,PS,PB,C,NT,TILE:tl.constexpr,BC:tl.constexpr):
++        k=tl.program_id(0); t=tl.program_id(1); cb=tl.program_id(2)
++        cols=cb*BC+tl.arange(0,BC); mc=cols<C; start=tl.load(CUM+k); end=tl.load(CUM+k+1)
++        rows=start+t*TILE+tl.arange(0,TILE); mr=rows<end; msk=mr[:,None]&mc[None,:]
++        g=tl.load(G+rows[:,None]*C+cols[None,:],mask=msk,other=0.).to(tl.float32)
++        x=tl.load(X+rows[:,None]*C+cols[None,:],mask=msk,other=0.).to(tl.float32)
++        mu=tl.load(MU+rows,mask=mr,other=0.); rs=tl.load(RS+rows,mask=mr,other=0.); n=(x-mu[:,None])*rs[:,None]
++        base=(k*NT+t)*C; tl.store(PS+base+cols,tl.sum(g*n,axis=0),mask=mc); tl.store(PB+base+cols,tl.sum(g,axis=0),mask=mc)
++
++    @triton.jit
++    def _bwd_comb(PS,PB,GS,GB,NT,C,BC:tl.constexpr):
++        k=tl.program_id(0); cb=tl.program_id(1); cols=cb*BC+tl.arange(0,BC); mc=cols<C
++        aS=tl.zeros([BC],tl.float32); aB=tl.zeros([BC],tl.float32)
++        for t in range(0,NT):
++            base=(k*NT+t)*C; aS+=tl.load(PS+base+cols,mask=mc,other=0.); aB+=tl.load(PB+base+cols,mask=mc,other=0.)
++        tl.store(GS+k*C+cols,aS.to(tl.bfloat16),mask=mc); tl.store(GB+k*C+cols,aB.to(tl.bfloat16),mask=mc)
++
++    class _NormMod(torch.autograd.Function):
++        @staticmethod
++        def forward(ctx,x,s,sh,eid,cum,maxseq,eps):
++            N,C=x.shape; BLK=triton.next_power_of_2(C)
++            o=torch.empty_like(x); mu=torch.empty(N,device=x.device,dtype=torch.float32); rs=torch.empty(N,device=x.device,dtype=torch.float32)
++            _fwd[(N,)](x,s,sh,eid,o,mu,rs,C,eps,BLK=BLK)
++            ctx.save_for_backward(x,s,eid,cum,mu,rs); ctx.K=s.shape[0]; ctx.maxseq=maxseq
++            return o
++        @staticmethod
++        def backward(ctx,g):
++            x,s,eid,cum,mu,rs=ctx.saved_tensors; N,C=x.shape; K=ctx.K; BLK=triton.next_power_of_2(C)
++            g=g.contiguous(); dx=torch.empty_like(x)
++            _bwd_dx[(N,)](g,x,s,eid,mu,rs,dx,C,BLK=BLK)
++            NT=max(1,math.ceil(ctx.maxseq/_TILE))
++            PS=torch.empty(K,NT,C,device=x.device,dtype=torch.float32); PB=torch.empty(K,NT,C,device=x.device,dtype=torch.float32)
++            _bwd_part[(K,NT,triton.cdiv(C,_BC))](g,x,mu,rs,cum,PS,PB,C,NT,TILE=_TILE,BC=_BC)
++            gs=torch.empty(K,C,device=x.device,dtype=x.dtype); gb=torch.empty(K,C,device=x.device,dtype=x.dtype)
++            _bwd_comb[(K,triton.cdiv(C,_BC))](PS,PB,gs,gb,NT,C,BC=_BC)
++            return dx,gs,gb,None,None,None,None
++
++
++def _i32(x, key, src):
++    v = x.get_spatial_cache(key)
++    if v is None:
++        v = src().to(torch.int32).contiguous(); x.register_spatial_cache(key, v)
++    return v
++
++def _max_seq(x):
++    ms = x.get_spatial_cache('fm_max_seq')
++    if ms is None:
++        ms = int(x.seqlen.max().item()); x.register_spatial_cache('fm_max_seq', ms)
++    return ms
++
++def fused_norm_modulate(x, norm, scale, shift):
++    """x: SparseTensor; norm: LayerNorm32 (affine=False); scale/shift: [K,C].
++    Returns x.replace( LN(x.feats) * (1+scale[elem]) + shift[elem] ). Falls back to eager otherwise."""
++    if (not ENABLED or x.feats.dim()!=2 or scale.dim()!=2 or scale.shape[0]!=len(x.layout)
++            or getattr(norm,'weight',None) is not None):
++        return x.replace(norm(x.feats)) * (1 + scale) + shift
++    eid = _i32(x, 'fm_eid', lambda: x.batch_boardcast_map)
++    cum = _i32(x, 'fm_cum', lambda: x.cum_seqlen)
++    out = _NormMod.apply(x.feats, scale.contiguous(), shift.contiguous(), eid, cum, _max_seq(x), float(norm.eps))
++    return x.replace(out)
++
++
++# ---- fused gated residual: out = x + h * gate[elem] (lossless) ----
++if _HAVE:
++    @triton.jit
++    def _gr_fwd(X,H,G,EID,O,C,BLK:tl.constexpr):
++        r=tl.program_id(0); cb=tl.program_id(1); cols=cb*BLK+tl.arange(0,BLK); m=cols<C
++        k=tl.load(EID+r)
++        x=tl.load(X+r*C+cols,mask=m,other=0.).to(tl.float32); h=tl.load(H+r*C+cols,mask=m,other=0.).to(tl.float32)
++        g=tl.load(G+k*C+cols,mask=m,other=0.).to(tl.float32)
++        tl.store(O+r*C+cols,(x+h*g).to(tl.bfloat16),mask=m)
++
++    @triton.jit
++    def _gr_bwd_h(GO,G,EID,DH,C,BLK:tl.constexpr):
++        r=tl.program_id(0); cb=tl.program_id(1); cols=cb*BLK+tl.arange(0,BLK); m=cols<C
++        k=tl.load(EID+r); go=tl.load(GO+r*C+cols,mask=m,other=0.).to(tl.float32); g=tl.load(G+k*C+cols,mask=m,other=0.).to(tl.float32)
++        tl.store(DH+r*C+cols,(go*g).to(tl.bfloat16),mask=m)
++
++    @triton.jit
++    def _gr_part(GO,H,CUM,PG,C,NT,T:tl.constexpr,BCc:tl.constexpr):
++        k=tl.program_id(0); t=tl.program_id(1); cb=tl.program_id(2); cols=cb*BCc+tl.arange(0,BCc); mc=cols<C
++        start=tl.load(CUM+k); end=tl.load(CUM+k+1); rows=start+t*T+tl.arange(0,T); mr=rows<end; msk=mr[:,None]&mc[None,:]
++        go=tl.load(GO+rows[:,None]*C+cols[None,:],mask=msk,other=0.).to(tl.float32)
++        h=tl.load(H+rows[:,None]*C+cols[None,:],mask=msk,other=0.).to(tl.float32)
++        tl.store(PG+(k*NT+t)*C+cols,tl.sum(go*h,axis=0),mask=mc)
++
++    @triton.jit
++    def _gr_comb(PG,DG,NT,C,BCc:tl.constexpr):
++        k=tl.program_id(0); cb=tl.program_id(1); cols=cb*BCc+tl.arange(0,BCc); mc=cols<C; a=tl.zeros([BCc],tl.float32)
++        for t in range(0,NT): a+=tl.load(PG+(k*NT+t)*C+cols,mask=mc,other=0.)
++        tl.store(DG+k*C+cols,a.to(tl.bfloat16),mask=mc)
++
++    class _GateRes(torch.autograd.Function):
++        @staticmethod
++        def forward(ctx,x,h,g,eid,cum,maxseq):
++            N,C=x.shape; o=torch.empty_like(x); _gr_fwd[(N,triton.cdiv(C,_BC))](x,h,g,eid,o,C,BLK=_BC)
++            ctx.save_for_backward(h,g,eid,cum); ctx.K=g.shape[0]; ctx.maxseq=maxseq; return o
++        @staticmethod
++        def backward(ctx,go):
++            h,g,eid,cum=ctx.saved_tensors; N,C=h.shape; K=ctx.K; go=go.contiguous()
++            dh=torch.empty_like(h); _gr_bwd_h[(N,triton.cdiv(C,_BC))](go,g,eid,dh,C,BLK=_BC)
++            NT=max(1,math.ceil(ctx.maxseq/_TILE)); PG=torch.empty(K,NT,C,device=h.device,dtype=torch.float32)
++            _gr_part[(K,NT,triton.cdiv(C,_BC))](go,h,cum,PG,C,NT,T=_TILE,BCc=_BC)
++            dg=torch.empty(K,C,device=h.device,dtype=h.dtype); _gr_comb[(K,triton.cdiv(C,_BC))](PG,dg,NT,C,BCc=_BC)
++            return go,dh,dg,None,None,None
++
++def fused_gate_residual(x, h, gate):
++    """returns x.replace( x.feats + h.feats * gate[elem] ). x,h same layout; gate [K,C]."""
++    if not ENABLED or x.feats.dim()!=2 or gate.dim()!=2 or gate.shape[0]!=len(x.layout):
++        return x + h * gate
++    eid = _i32(x, 'fm_eid', lambda: x.batch_boardcast_map)
++    cum = _i32(x, 'fm_cum', lambda: x.cum_seqlen)
++    out = _GateRes.apply(x.feats, h.feats.contiguous(), gate.contiguous(), eid, cum, _max_seq(x))
++    return x.replace(out)
+diff --git a/trellis2/modules/sparse/transformer/modulated.py b/trellis2/modules/sparse/transformer/modulated.py
+index e616932..3d03fd1 100644
+--- a/trellis2/modules/sparse/transformer/modulated.py
++++ b/trellis2/modules/sparse/transformer/modulated.py
+@@ -3,6 +3,7 @@ import torch
+ import torch.nn as nn
+ from ..basic import VarLenTensor, SparseTensor
+ from ..attention import SparseMultiHeadAttention
++from ..fused_modulate import fused_norm_modulate, fused_gate_residual
+ from ...norm import LayerNorm32
+ from .blocks import SparseFeedForwardNet
+ 
+@@ -59,16 +60,12 @@ class ModulatedSparseTransformerBlock(nn.Module):
+             shift_msa, scale_msa, gate_msa, shift_mlp, scale_mlp, gate_mlp = (self.modulation + mod).type(mod.dtype).chunk(6, dim=1)
+         else:
+             shift_msa, scale_msa, gate_msa, shift_mlp, scale_mlp, gate_mlp = self.adaLN_modulation(mod).chunk(6, dim=1)
+-        h = x.replace(self.norm1(x.feats))
+-        h = h * (1 + scale_msa) + shift_msa
++        h = fused_norm_modulate(x, self.norm1, scale_msa, shift_msa)
+         h = self.attn(h)
+-        h = h * gate_msa
+-        x = x + h
+-        h = x.replace(self.norm2(x.feats))
+-        h = h * (1 + scale_mlp) + shift_mlp
++        x = fused_gate_residual(x, h, gate_msa)
++        h = fused_norm_modulate(x, self.norm2, scale_mlp, shift_mlp)
+         h = self.mlp(h)
+-        h = h * gate_mlp
+-        x = x + h
++        x = fused_gate_residual(x, h, gate_mlp)
+         return x
+ 
+     def forward(self, x: SparseTensor, mod: torch.Tensor) -> SparseTensor:
+@@ -144,19 +141,15 @@ class ModulatedSparseTransformerCrossBlock(nn.Module):
+             shift_msa, scale_msa, gate_msa, shift_mlp, scale_mlp, gate_mlp = (self.modulation + mod).type(mod.dtype).chunk(6, dim=1)
+         else:
+             shift_msa, scale_msa, gate_msa, shift_mlp, scale_mlp, gate_mlp = self.adaLN_modulation(mod).chunk(6, dim=1)
+-        h = x.replace(self.norm1(x.feats))
+-        h = h * (1 + scale_msa) + shift_msa
++        h = fused_norm_modulate(x, self.norm1, scale_msa, shift_msa)
+         h = self.self_attn(h)
+-        h = h * gate_msa
+-        x = x + h
++        x = fused_gate_residual(x, h, gate_msa)
+         h = x.replace(self.norm2(x.feats))
+         h = self.cross_attn(h, context)
+         x = x + h
+-        h = x.replace(self.norm3(x.feats))
+-        h = h * (1 + scale_mlp) + shift_mlp
++        h = fused_norm_modulate(x, self.norm3, scale_mlp, shift_mlp)
+         h = self.mlp(h)
+-        h = h * gate_mlp
+-        x = x + h
++        x = fused_gate_residual(x, h, gate_mlp)
+         return x
+ 
+     def forward(self, x: SparseTensor, mod: torch.Tensor, context: Union[torch.Tensor, VarLenTensor]) -> SparseTensor:
+diff --git a/trellis2/modules/transformer/modulated.py b/trellis2/modules/transformer/modulated.py
+index 0d71e58..a291b64 100644
+--- a/trellis2/modules/transformer/modulated.py
++++ b/trellis2/modules/transformer/modulated.py
+@@ -137,7 +137,14 @@ class ModulatedTransformerCrossBlock(nn.Module):
+         else:
+             self.modulation = nn.Parameter(torch.randn(6 * channels) / channels ** 0.5)
+ 
+-    def _forward(self, x: torch.Tensor, mod: torch.Tensor, context: torch.Tensor, phases: Optional[torch.Tensor] = None) -> torch.Tensor:
++    def _forward(
++        self,
++        x: torch.Tensor,
++        mod: torch.Tensor,
++        context: torch.Tensor,
++        phases: Optional[torch.Tensor] = None,
++        cond_mask: Optional[torch.Tensor] = None,  # trellis2_blip3o
++    ) -> torch.Tensor:
+         if self.share_mod:
+             shift_msa, scale_msa, gate_msa, shift_mlp, scale_mlp, gate_mlp = (self.modulation + mod).type(mod.dtype).chunk(6, dim=1)
+         else:
+@@ -148,7 +155,7 @@ class ModulatedTransformerCrossBlock(nn.Module):
+         h = h * gate_msa.unsqueeze(1)
+         x = x + h
+         h = self.norm2(x)
+-        h = self.cross_attn(h, context)
++        h = self.cross_attn(h, context, attn_mask=cond_mask)  # trellis2_blip3o: forward mask
+         x = x + h
+         h = self.norm3(x)
+         h = h * (1 + scale_mlp.unsqueeze(1)) + shift_mlp.unsqueeze(1)
+@@ -157,9 +164,18 @@ class ModulatedTransformerCrossBlock(nn.Module):
+         x = x + h
+         return x
+ 
+-    def forward(self, x: torch.Tensor, mod: torch.Tensor, context: torch.Tensor, phases: Optional[torch.Tensor] = None) -> torch.Tensor:
++    def forward(
++        self,
++        x: torch.Tensor,
++        mod: torch.Tensor,
++        context: torch.Tensor,
++        phases: Optional[torch.Tensor] = None,
++        cond_mask: Optional[torch.Tensor] = None,  # trellis2_blip3o
++    ) -> torch.Tensor:
+         if self.use_checkpoint:
+-            return torch.utils.checkpoint.checkpoint(self._forward, x, mod, context, phases, use_reentrant=False)
++            return torch.utils.checkpoint.checkpoint(
++                self._forward, x, mod, context, phases, cond_mask, use_reentrant=False
++            )
+         else:
+-            return self._forward(x, mod, context, phases)
++            return self._forward(x, mod, context, phases, cond_mask)
+         
+\ No newline at end of file
+diff --git a/trellis2/utils/elastic_utils.py b/trellis2/utils/elastic_utils.py
+index cba3cf8..63be555 100644
+--- a/trellis2/utils/elastic_utils.py
++++ b/trellis2/utils/elastic_utils.py
+@@ -90,6 +90,11 @@ class LinearMemoryController(MemoryController):
+         self._last_mem_ratio = []
+         yield
+         self._last_memory = torch.cuda.max_memory_allocated(self.device) / 1024**3
++        # guard: a step may process NO SLAT of this type (e.g. a mixed pbr/no-pbr batch where
++        # the collator emitted no tex target → tex flow skipped). _last_mem_ratio is then empty;
++        # skip this controller update rather than dividing by zero.
++        if not self._last_mem_ratio:
++            return
+         self._last_mem_ratio = sum(self._last_mem_ratio) / len(self._last_mem_ratio)
+         self._add_sample(self._last_memory, self._last_input_size, self._last_mem_ratio)
+         self.step += 1
