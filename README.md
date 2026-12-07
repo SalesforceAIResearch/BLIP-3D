@@ -15,7 +15,7 @@
 
 <sub>Docs: <a href="docs/TRAIN.md">Training</a> · <a href="docs/EVAL.md">Evaluation</a> · <a href="data_toolkit/README.md">Data Toolkit</a> · <a href="benchmark/README.md">Benchmark</a></sub>
 
-[Weikai Huang](https://weikaih04.github.io/)<sup>1,4,*</sup>, [An Yan](https://zzxslp.github.io/)<sup>4</sup>, [Luyu Yang](https://luluyuyuyang.github.io/)<sup>4</sup>, [Jieyu Zhang](https://jieyuz2.github.io/)<sup>1</sup>, [Ziqi Ma](https://ziqi-ma.github.io/)<sup>2</sup>, [Hongqiao Chen](https://scholar.google.com/citations?user=X5X-Ub0AAAAJ)<sup>2</sup>, [Jared Darlington](https://jareddarlington.github.io/)<sup>1</sup>, Bohao Chen<sup>1</sup>, [Chenhao Zheng](https://hellomuffin.github.io/)<sup>1,4</sup>, [Letian Zhang](https://letian-zhang.github.io/)<sup>4</sup>, [Sijun Li](https://openreview.net/profile?id=~Sijun_Li2)<sup>1</sup>, [Georgia Gkioxari](https://georgiagkioxari.com/)<sup>2</sup>, [Zhongzheng Ren](https://jason718.github.io/)<sup>3</sup>, [Silvio Savarese](https://profiles.stanford.edu/silvio-savarese)<sup>4</sup>, [Ranjay Krishna](https://ranjaykrishna.com/)<sup>1</sup>, [Zeyuan Chen](https://zeyuan-chen.com/)<sup>4</sup>, [Ran Xu](https://www.salesforce.com/blog/author/ran-xu/)<sup>4</sup>
+[Weikai Huang](https://weikaih04.github.io/)<sup>1,4,*</sup>, [An Yan](https://zzxslp.github.io/)<sup>4</sup>, [Luyu Yang](https://luluyuyuyang.github.io/)<sup>4</sup>, [Jieyu Zhang](https://jieyuz2.github.io/)<sup>1</sup>, [Ziqi Ma](https://ziqi-ma.github.io/)<sup>2</sup>, [Sijun Li](https://openreview.net/profile?id=~Sijun_Li2)<sup>1</sup>, [Jared Darlington](https://jareddarlington.github.io/)<sup>1</sup>, [Hongqiao Chen](https://scholar.google.com/citations?user=X5X-Ub0AAAAJ)<sup>2</sup>, Bohao Chen<sup>1</sup>, [Chenhao Zheng](https://hellomuffin.github.io/)<sup>1,4</sup>, [Letian Zhang](https://letian-zhang.github.io/)<sup>4</sup>, [Silvio Savarese](https://profiles.stanford.edu/silvio-savarese)<sup>4</sup>, [Georgia Gkioxari](https://georgiagkioxari.com/)<sup>2</sup>, [Zhongzheng Ren](https://jason718.github.io/)<sup>3</sup>, [Ranjay Krishna](https://ranjaykrishna.com/)<sup>1</sup>, [Zeyuan Chen](https://zeyuan-chen.com/)<sup>4</sup>, [Ran Xu](https://www.salesforce.com/blog/author/ran-xu/)<sup>4</sup>
 
 <sup>1</sup>University of Washington &nbsp;·&nbsp; <sup>2</sup>Caltech &nbsp;·&nbsp; <sup>3</sup>UNC-Chapel Hill &nbsp;·&nbsp; <sup>4</sup>Salesforce AI Research
 
@@ -391,9 +391,9 @@ External encoder and teacher weights are obtained from their original providers.
 ```bibtex
 @article{huang2026blip3d,
   title   = {BLIP-3D: Fully Open Recipe and Data for Unified Text-to-3D and Image-to-3D Generation},
-  author  = {Huang, Weikai and Yan, An and Yang, Luyu and Zhang, Jieyu and Ma, Ziqi and Chen, Hongqiao and
-             Darlington, Jared and Chen, Bohao and Zheng, Chenhao and Zhang, Letian and Li, Sijun and
-             Gkioxari, Georgia and Ren, Zhongzheng and Savarese, Silvio and Krishna, Ranjay and Chen, Zeyuan and Xu, Ran},
+  author  = {Huang, Weikai and Yan, An and Yang, Luyu and Zhang, Jieyu and Ma, Ziqi and Li, Sijun and
+             Darlington, Jared and Chen, Hongqiao and Chen, Bohao and Zheng, Chenhao and Zhang, Letian and
+             Savarese, Silvio and Gkioxari, Georgia and Ren, Zhongzheng and Krishna, Ranjay and Chen, Zeyuan and Xu, Ran},
   journal = {arXiv preprint arXiv:2612.04855},
   year    = {2026}
 }
