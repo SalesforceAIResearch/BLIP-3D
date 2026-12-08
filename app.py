@@ -121,7 +121,7 @@ def viewer_html(glb: str) -> str:
     return f"""
 <div class="viewer lit">
   <model-viewer src="{src}" camera-controls auto-rotate auto-rotate-delay="1500" rotation-per-second="20deg"
-     environment-image="{env(HDRIS[0])}" tone-mapping="agx" exposure="1.05" shadow-intensity="0.75" shadow-softness="0.85"
+     environment-image="{env(HDRIS[0])}" tone-mapping="agx" exposure="1.0" shadow-intensity="0.75" shadow-softness="0.85"
      interaction-prompt="none" loading="eager" camera-orbit="35deg 72deg auto"
      style="width:100%;height:100%;background:radial-gradient(ellipse 85% 65% at 50% 42%, rgba(255,255,255,0.03) 0%, rgba(0,0,0,0) 70%), linear-gradient(105deg, #0b2329 0%, #090b0f 48%, #26120c 100%)">
   </model-viewer>
@@ -149,9 +149,9 @@ def _build_neon_hdr(studio_bgr: np.ndarray) -> np.ndarray:
     dy = np.sin(theta)[:, None] * np.ones((1, w), dtype=np.float32)
     dz = ct * np.cos(phi)[None, :]
 
-    # Base studio.exr * 0.55 (blender_stage.py --hdri_strength 0.55), darkened on the lower glossy floor
+    # Base studio.exr * 0.50 (blender_stage.py --hdri_strength 0.55), darkened on the lower glossy floor
     floor_atten = np.clip((dy + 0.14) / 0.18, 0.18, 1.0)
-    hdr = studio_bgr.astype(np.float32) * (0.55 * floor_atten[..., None])
+    hdr = studio_bgr.astype(np.float32) * (0.50 * floor_atten[..., None])
 
     # Subtle teal-left to warm-right horizon wall glow (blender_stage.py wall emission)
     wall_y = np.clip(1.0 - np.abs(dy - 0.08) / 0.28, 0.0, 1.0)
@@ -194,7 +194,7 @@ def _build_neon_hdr(studio_bgr: np.ndarray) -> np.ndarray:
         eu = eu * eu * (3.0 - 2.0 * eu)
         ev = ev * ev * (3.0 - 2.0 * ev)
         mask = np.where(t > 0.0, eu * ev, 0.0)
-        rad = (energy * 0.50) / (np.pi * size * size)
+        rad = (energy * 0.35) / (np.pi * size * size)
         hdr[..., 0] += mask * rad * cb
         hdr[..., 1] += mask * rad * cg
         hdr[..., 2] += mask * rad * cr
