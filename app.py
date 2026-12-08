@@ -233,6 +233,8 @@ def _export(mw, path: str, faces: int, tex: int, remesh: bool) -> str:
         vertices=mw.vertices, faces=mw.faces, attr_volume=mw.attrs, coords=mw.coords, attr_layout=mw.layout,
         voxel_size=mw.voxel_size, aabb=[[-0.5, -0.5, -0.5], [0.5, 0.5, 0.5]], decimation_target=int(faces),
         texture_size=int(tex), remesh=bool(remesh), remesh_band=1, remesh_project=0, verbose=False)
+    if hasattr(getattr(glb, "visual", None), "material") and glb.visual.material is not None:
+        glb.visual.material.alphaMode = "OPAQUE"
     glb.export(path, extension_webp=True)
     return path
 
