@@ -1,11 +1,11 @@
 # Copyright (c) 2026, Salesforce, Inc.
-# SPDX-License-Identifier: CC-BY-NC-4.0
+# SPDX-License-Identifier: Apache-2
 #
-# Licensed under the Creative Commons Attribution-NonCommercial 4.0
-# International License (the "License"); you may not use this file except
-# in compliance with the License. You may obtain a copy of the License at
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
 #
-#     https://creativecommons.org/licenses/by-nc/4.0/legalcode
+#     http://www.apache.org/licenses/LICENSE-2.0
 #
 # Unless required by applicable law or agreed to in writing, software
 # distributed under the License is distributed on an "AS IS" BASIS,
@@ -39,9 +39,9 @@ RELEASED_TEX = StageParams(12, 1.0, 0.0, (0.6, 0.9), 3.0)
 # moves to [0.9, 1]
 TEXT_SS = replace(RELEASED_SS, steps=24, cfg=10.0)
 TEXT_TEX = StageParams(24, 7.5, 0.5, (0.9, 1.0), 5.0)
-# image path texture (2026-11-22, setting "B" of experiments/sampler_e2e): same high-noise CFG window as the text path,
-# cfg 3.5 / rescale 0.7. RELEASED_TEX is kept for reproducing earlier numbers.
-IMAGE_TEX = StageParams(24, 3.5, 0.7, (0.9, 1.0), 5.0)
+# image path texture: high-noise CFG window [0.9, 1.0], cfg 2.0 / rescale 0.7 (balanced brightness & PBR saturation).
+# RELEASED_TEX is kept for reproducing earlier numbers.
+IMAGE_TEX = StageParams(24, 2.0, 0.7, (0.9, 1.0), 5.0)
 # 24 steps for every stage (2026-11-24, user decision for a uniform sampler): on val200 image (experiments/sampler_e2e
 # C/E/F) SS 24 and shape 24 do not change Chamfer / F-score significantly; shape 24 makes the median normal consistency
 # slightly worse (p<0.001) and adds ~10-15 s per asset. RELEASED_SS / RELEASED_SHAPE stay for reproducing earlier numbers.
