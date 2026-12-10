@@ -136,7 +136,6 @@ The three-flow model is on the Hugging Face Hub: [**weikaih/BLIP-3D**](https://h
 | Model | Input | Flows | Link |
 | :--- | :--- | :--- | :--- |
 | **BLIP-3D** (three flows) | text, image, multi-image | structure 64³ → shape 512³ → material 512³ | [weikaih/BLIP-3D](https://huggingface.co/weikaih/BLIP-3D) |
-| **BLIP-3D-Unified** | text, image, multi-image | one model for all three | coming soon |
 
 
 ## 🚀 Usage
