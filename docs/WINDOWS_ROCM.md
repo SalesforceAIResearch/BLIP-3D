@@ -27,16 +27,25 @@ Then fill in `configs/paths.yaml` and download the weights as in the main README
 modulation, `TORCHDYNAMO_DISABLE=1`, and plain-PyTorch stand-ins for the sparse convolution, sparse grid sampling and
 `o_voxel` voxel hashmap. `tests/test_portable.py` checks them against dense PyTorch references.
 
-Outputs differ from the CUDA path in two ways:
+Outputs differ from the CUDA path in three ways:
 
-- **GLB export** (`blip3d/portable/glb.py`): decimation with fast-simplification and UV unwrap with xatlas, then the
-  PBR volume is sampled per texel. There is no dual-contouring remesh and no `fill_holes` (logged as a warning), so
-  `full.glb` can keep small holes the CUDA export would close. `shape.obj` is unaffected.
+- **Mesh post-processing**: cumesh's `fill_holes` is skipped (logged as a warning), for `shape.obj` and `full.glb`.
+- **GLB export** (`blip3d/portable/glb.py`): decimation with fast-simplification and UV unwrap with xatlas (no chart
+  refinement), then the PBR volume is sampled per texel. There is no dual-contouring remesh or BVH re-projection.
 - **Random numbers**: the HIP generator draws different noise from CUDA for the same seed.
 
-## Performance (Radeon 8060S, single image)
+## Results (Radeon 8060S, 512³ `--separate ss_ema shape_ema tex_ema`, seed 0)
 
-512³ (`--separate ss_ema shape_ema tex_ema`): about 6 minutes end to end, including model loading.
+Shape-GT v3 geometry on the first 20 cases of `blip3d-test200`, generated with `tools/bench.py` and scored with
+`benchmark/scripts/score_shape_gt_v3.py` (mean, bootstrap 95% CI):
 
-`TORCH_ROCM_AOTRITON_ENABLE_EXPERIMENTAL=1` (set by default) routes SDPA to AMD's flash attention; without it, consumer
-GPUs fall back to the math kernel and run out of memory at 1024³.
+| | CD↓ | F@0.01↑ | F@0.05↑ | NC↑ | HD95↓ |
+|---|---|---|---|---|---|
+| This port (n = 20) | .0282 [.021, .037] | .603 [.519, .690] | .952 [.909, .983] | .715 [.666, .763] | .0426 [.030, .057] |
+| Paper `sepC` (n = 200) | .0248 | .654 | .960 | .746 | .0395 |
+
+The paper's means fall inside every interval. Median time per case is 225 s (generation and export, models
+already loaded); a single `tools/infer.py` run including model loading takes about 6 minutes.
+
+`TORCH_ROCM_AOTRITON_ENABLE_EXPERIMENTAL=1` (set by default) lets SDPA use AMD's AOTriton kernels on consumer GPUs;
+without it, attention falls back to the much slower and more memory-hungry math kernel.

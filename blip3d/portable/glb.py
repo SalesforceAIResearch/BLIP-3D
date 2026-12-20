@@ -115,7 +115,7 @@ def to_glb(vertices: torch.Tensor, faces: torch.Tensor, attr_volume: torch.Tenso
     if len(m.faces) > decimation_target:
         pv, pf = fast_simplification.simplify(m.vertices.astype(np.float32), m.faces.astype(np.int32),
                                               1.0 - decimation_target / len(m.faces))
-        m = _clean(pv, pf)
+        m = _drop_specks(_clean(pv, pf))            # decimation can leave thousands of tiny islands
     trimesh.repair.fix_normals(m, multibody=True)
 
     # UV atlas
@@ -123,7 +123,9 @@ def to_glb(vertices: torch.Tensor, faces: torch.Tensor, attr_volume: torch.Tenso
     atlas.add_mesh(m.vertices.astype(np.float32), m.faces.astype(np.uint32), m.vertex_normals.astype(np.float32))
     po = xatlas.PackOptions()
     po.resolution, po.padding, po.bilinear = texture_size, 2, True
-    atlas.generate(xatlas.ChartOptions(), po)
+    co = xatlas.ChartOptions()
+    co.max_iterations = 0                          # chart refinement can run for hours on intricate meshes
+    atlas.generate(co, po)
     vmap, out_f, out_uv = atlas[0]
     out_v = m.vertices[vmap].astype(np.float32)
     out_n = m.vertex_normals[vmap].astype(np.float32)
